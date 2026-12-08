@@ -367,6 +367,11 @@ function renderSlots() {
 
   document.querySelector('#spin-button')
     .addEventListener('click', playSlots);
+
+  gameArea.scrollIntoView({
+  behavior: 'smooth',
+  block: 'start'
+});
 }
 
 async function playSlots() {
