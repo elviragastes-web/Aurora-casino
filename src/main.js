@@ -12,6 +12,7 @@ const app = document.querySelector('#app');
 let currentUser = null;
 let currentProfile = null;
 let isPlaying = false;
+let bonusReady = false;
 let audioContext = null;
 
 const games = [
@@ -41,6 +42,10 @@ function formatCredits(value) {
   });
 }
 
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 function showMessage(message, type = 'error') {
   const box = document.querySelector('#auth-message');
   if (!box) return;
@@ -62,10 +67,11 @@ function playSound(type = 'spin') {
     }
 
     const sounds = {
-      spin: [260, 330, 390],
+      spin: [180, 230, 290, 350, 420],
+      stop: [420, 300],
       win: [523, 659, 784, 1046],
       lose: [300, 240],
-      bonus: [440, 660, 880, 1100, 1320]
+      bonus: [330, 440, 660, 880, 1100, 1320]
     };
 
     const notes = sounds[type] || sounds.spin;
@@ -75,16 +81,17 @@ function playSound(type = 'spin') {
       const gain = audioContext.createGain();
       const start = audioContext.currentTime + index * 0.12;
 
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
+      oscillator.type = type === 'spin' ? 'sawtooth' : 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.07, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
 
       oscillator.connect(gain);
       gain.connect(audioContext.destination);
       oscillator.start(start);
-      oscillator.stop(start + 0.23);
+      oscillator.stop(start + 0.22);
     });
   } catch (error) {
     console.warn('No se pudo reproducir el sonido:', error);
@@ -156,7 +163,7 @@ function renderAuth() {
   loginTab.addEventListener('click', () => changeMode('login'));
   registerTab.addEventListener('click', () => changeMode('register'));
 
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
 
     const phone = document.querySelector('#phone').value.trim();
@@ -209,6 +216,7 @@ function renderAuth() {
         });
 
         if (error) throw error;
+
         currentUser = data.user;
         await renderDashboard();
       }
@@ -216,6 +224,7 @@ function renderAuth() {
       showMessage(error.message || 'Ocurrió un error.');
     } finally {
       const button = document.querySelector('#submit-auth');
+
       if (button) {
         button.disabled = false;
         button.textContent =
@@ -276,6 +285,7 @@ async function renderDashboard() {
       await supabase.auth.signOut();
       currentUser = null;
       currentProfile = null;
+      bonusReady = false;
       renderAuth();
     });
 
@@ -340,10 +350,72 @@ function updateBalances(balance) {
   }
 }
 
+// Crea los carretes dentro de la misma ventana.
+// En modo normal crea 3; en modo bono crea 6.
+function setBonusMode(enabled) {
+  const machine = document.querySelector('.slots-machine');
+  const windowElement = document.querySelector('#slot-window');
+  const button = document.querySelector('#spin-button');
+
+  if (!machine || !windowElement || !button) return;
+
+  bonusReady = Boolean(enabled);
+
+  machine.classList.toggle('bonus-mode', bonusReady);
+  windowElement.classList.toggle('bonus-mode', bonusReady);
+
+  const count = bonusReady ? 6 : 3;
+
+  windowElement.innerHTML = Array.from(
+    { length: count },
+    (_, index) => `
+      <div class="slot-reel" id="reel-${index + 1}">
+        ${bonusReady ? '❔' : slotSymbols[index]}
+      </div>
+    `
+  ).join('');
+
+  button.innerHTML = bonusReady
+    ? '<span>🎁</span> ACTIVAR BONO'
+    : '<span>🎰</span> GIRAR';
+
+  const betControls = document.querySelector('.slot-controls');
+  if (betControls) {
+    betControls.classList.toggle('bonus-controls', bonusReady);
+  }
+
+  const betInput = document.querySelector('#slot-bet');
+  if (betInput) betInput.disabled = bonusReady;
+
+  document.querySelectorAll('.bet-control button, .quick-bet')
+    .forEach(control => {
+      control.disabled = bonusReady;
+    });
+
+  const rules = document.querySelector('.slot-rules');
+  if (rules) {
+    rules.innerHTML = bonusReady
+      ? '<div>✨ RONDA ESPECIAL · SEIS CARRETES</div>' +
+        '<div>🎁 Tu bono no requiere una apuesta adicional</div>'
+      : '<div>💎 Tres iguales: premio especial</div>' +
+        '<div>🪙 BONO y 🏆 llenan el recipiente</div>';
+  }
+
+  const title = document.querySelector('#machine-mode-title');
+  if (title) {
+    title.textContent = bonusReady
+      ? '✨ MODO BONO ESPECIAL ✨'
+      : '✨ TRIPLE JACKPOT ✨';
+  }
+}
+
 function renderSlots() {
   if (document.querySelector('#slots-modal')) return;
 
   document.body.classList.add('game-open');
+  bonusReady = false;
+
+  app.insertAdjacentHTML('beforeend', '');
 
   document.body.insertAdjacentHTML('beforeend', `
     <div id="slots-modal" class="slots-modal">
@@ -362,26 +434,32 @@ function renderSlots() {
           <p>¡LA SUERTE ESTÁ DE TU LADO!</p>
         </div>
 
-        <div class="jackpot-display">✨ TRIPLE JACKPOT ✨</div>
+        <div class="jackpot-display" id="machine-mode-title">
+          ✨ TRIPLE JACKPOT ✨
+        </div>
 
         <div class="bonus-area">
           <p class="bonus-title">✨ RECIPIENTE MISTERIOSO ✨</p>
+
           <div id="bonus-jar" class="bonus-jar">
             <div class="jar-glass">
               <div id="jar-fill" class="jar-fill"></div>
               <div id="jar-coins" class="jar-coins"></div>
               <div class="jar-shine"></div>
+              <div class="jar-crack"></div>
             </div>
             <div class="jar-neck"></div>
             <div class="jar-base"></div>
           </div>
+
           <p id="jar-message" class="jar-message">
             Las monedas especiales llenan el recipiente...
           </p>
+
           <div id="coin-burst" class="coin-burst"></div>
         </div>
 
-        <div class="slot-window">
+        <div class="slot-window" id="slot-window">
           <div class="slot-reel" id="reel-1">🍒</div>
           <div class="slot-reel" id="reel-2">💎</div>
           <div class="slot-reel" id="reel-3">7️⃣</div>
@@ -416,24 +494,7 @@ function renderSlots() {
           <button id="spin-button" class="spin-button">
             <span>🎰</span> GIRAR
           </button>
-
-          <button id="bonus-play-button" class="bonus-play-button" hidden>
-            🎁 JUGAR BONO ESPECIAL
-          </button>
         </div>
-
-        <section class="bonus-round" id="bonus-round" hidden>
-          <h3>✨ RONDA ESPECIAL ✨</h3>
-          <p>¡Seis posiciones para descubrir tu premio!</p>
-          <div class="bonus-reels" id="bonus-reels">
-            ${Array.from({ length: 6 }, (_, index) => `
-              <div class="bonus-reel" id="bonus-reel-${index + 1}">❔</div>
-            `).join('')}
-          </div>
-          <p id="bonus-result" class="bonus-result">
-            Tu bono está listo.
-          </p>
-        </section>
 
         <section class="recent-history">
           <h3>📜 Últimas partidas</h3>
@@ -462,6 +523,7 @@ function renderSlots() {
   const closeModal = () => {
     document.querySelector('#slots-modal')?.remove();
     document.body.classList.remove('game-open');
+
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -469,17 +531,24 @@ function renderSlots() {
 
   document.querySelector('#close-slots')
     .addEventListener('click', closeModal);
+
   document.querySelector('.slots-backdrop')
     .addEventListener('click', closeModal);
 
   document.querySelector('#bet-minus').addEventListener('click', () => {
     const input = document.querySelector('#slot-bet');
-    input.value = Math.max(0.8, Number(input.value || 0.8) - 0.2).toFixed(2);
+    input.value = Math.max(
+      0.8,
+      Number(input.value || 0.8) - 0.2
+    ).toFixed(2);
   });
 
   document.querySelector('#bet-plus').addEventListener('click', () => {
     const input = document.querySelector('#slot-bet');
-    input.value = Math.min(1000, Number(input.value || 0.8) + 0.2).toFixed(2);
+    input.value = Math.min(
+      1000,
+      Number(input.value || 0.8) + 0.2
+    ).toFixed(2);
   });
 
   document.querySelectorAll('.quick-bet').forEach(button => {
@@ -488,15 +557,14 @@ function renderSlots() {
     });
   });
 
+  // El mismo botón decide si gira normal o activa el bono.
   document.querySelector('#spin-button')
-    .addEventListener('click', playSlots);
-
-  document.querySelector('#bonus-play-button')
-    .addEventListener('click', playBonusRound);
+    .addEventListener('click', handleSpin);
 
   document.querySelector('#fullscreen-button')
     .addEventListener('click', async () => {
       const machine = document.querySelector('.slots-machine');
+
       try {
         if (!document.fullscreenElement) {
           await machine.requestFullscreen();
@@ -517,9 +585,11 @@ function renderJar(coins, ready) {
   const jarCoins = document.querySelector('#jar-coins');
   const jarFill = document.querySelector('#jar-fill');
   const jar = document.querySelector('#bonus-jar');
+
   if (!jarCoins || !jarFill || !jar) return;
 
   const amount = Math.max(0, Math.min(24, Number(coins || 0)));
+
   jarCoins.innerHTML = '';
 
   for (let i = 0; i < amount; i++) {
@@ -530,16 +600,16 @@ function renderJar(coins, ready) {
     jarCoins.appendChild(coin);
   }
 
-  jarFill.style.height = `${Math.min(90, amount / 24 * 90)}%`;
+  jarFill.style.height =
+    `${Math.min(90, amount / 24 * 90)}%`;
+
   jar.classList.toggle('jar-ready', Boolean(ready));
 
-  const bonusButton = document.querySelector('#bonus-play-button');
   const jarMessage = document.querySelector('#jar-message');
 
-  if (bonusButton) bonusButton.hidden = !ready;
   if (jarMessage) {
     jarMessage.textContent = ready
-      ? '¡El recipiente misterioso está listo!'
+      ? '¡El recipiente está lleno! Activa el bono en la máquina.'
       : 'Las monedas especiales llenan el recipiente...';
   }
 }
@@ -555,7 +625,19 @@ async function loadBonusState() {
   }
 
   const state = Array.isArray(data) ? data[0] : data;
-  if (state) renderJar(state.coins, state.is_ready);
+
+  if (state) {
+    renderJar(state.coins, state.is_ready);
+
+    if (state.is_ready) {
+      setBonusMode(true);
+      const message = document.querySelector('#slot-message');
+      if (message) {
+        message.textContent =
+          '🎁 ¡Tienes un bono pendiente! Actívalo en la máquina.';
+      }
+    }
+  }
 }
 
 async function loadRecentHistory() {
@@ -607,33 +689,172 @@ async function loadRecentHistory() {
 function showCoinBurst() {
   const burst = document.querySelector('#coin-burst');
   const jar = document.querySelector('#bonus-jar');
+
   if (!burst || !jar) return;
 
   burst.innerHTML = '';
 
-  for (let i = 0; i < 24; i++) {
-    const coin = document.createElement('span');
-    coin.textContent = i % 3 === 0 ? '🏆' : '🪙';
-    coin.className = 'burst-coin';
-    coin.style.setProperty('--angle', `${i * 15}deg`);
-    coin.style.setProperty('--distance', `${70 + Math.random() * 110}px`);
-    coin.style.setProperty('--delay', `${Math.random() * 0.25}s`);
-    burst.appendChild(coin);
+  const types = ['🪙', '🏆', '✨', '💎', '🌟'];
+
+  for (let i = 0; i < 48; i++) {
+    const particle = document.createElement('span');
+    particle.textContent = types[i % types.length];
+    particle.className = 'burst-coin';
+
+    particle.style.setProperty('--angle', `${i * 7.5}deg`);
+    particle.style.setProperty(
+      '--distance',
+      `${90 + Math.random() * 160}px`
+    );
+    particle.style.setProperty(
+      '--delay',
+      `${Math.random() * 0.3}s`
+    );
+
+    burst.appendChild(particle);
   }
 
   jar.classList.add('jar-exploding');
   burst.classList.add('active');
+
   playSound('bonus');
 
   setTimeout(() => {
     jar.classList.remove('jar-exploding');
     burst.classList.remove('active');
     burst.innerHTML = '';
-  }, 1800);
+  }, 2300);
+}
+
+// La máquina se transforma en el mismo lugar.
+// No aparece otro panel ni otro botón.
+async function unlockBonusAnimation() {
+  const machine = document.querySelector('.slots-machine');
+  const message = document.querySelector('#slot-message');
+  const jar = document.querySelector('#bonus-jar');
+
+  if (!machine || !message || !jar) return;
+
+  const button = document.querySelector('#spin-button');
+  if (button) button.disabled = true;
+
+  message.textContent = '⚡ ¡ENERGÍA MISTERIOSA DETECTADA! ⚡';
+
+  machine.classList.add('bonus-chaos');
+  jar.classList.add('jar-cracking');
+
+  playSound('bonus');
+  await wait(650);
+
+  showCoinBurst();
+  jar.classList.add('jar-shattered');
+
+  message.textContent = '💥 ¡EL RECIPIENTE HA EXPLOTADO! 💥';
+
+  await wait(1150);
+
+  jar.classList.remove('jar-cracking');
+  jar.classList.remove('jar-shattered');
+
+  // La misma ventana pasa de 3 a 6 carretes.
+  setBonusMode(true);
+
+  machine.classList.add('bonus-reveal');
+
+  message.textContent =
+    '✨ ¡LA MÁQUINA SE TRANSFORMÓ! ACTIVA TU BONO.';
+
+  await wait(1300);
+
+  machine.classList.remove('bonus-chaos');
+  machine.classList.remove('bonus-reveal');
+
+  if (button) {
+    button.disabled = false;
+    button.innerHTML = '<span>🎁</span> ACTIVAR BONO';
+  }
+}
+
+// Anima los símbolos desplazándose verticalmente.
+// El resultado final siempre es el que entrega Supabase.
+async function animateReels(reels, finalSymbols, options = {}) {
+  const {
+    duration = 2800,
+    stagger = 320
+  } = options;
+
+  const tasks = reels.map(async (reel, index) => {
+    if (!reel) return;
+
+    const finalSymbol = finalSymbols[index];
+    const stopIndex = 22;
+
+    const strip = document.createElement('div');
+    strip.className = 'reel-strip';
+
+    const symbols = Array.from(
+      { length: stopIndex },
+      () => slotSymbols[
+        Math.floor(Math.random() * slotSymbols.length)
+      ]
+    );
+
+    symbols.push(finalSymbol);
+
+    symbols.forEach(symbol => {
+      const item = document.createElement('div');
+      item.className = 'reel-symbol';
+      item.textContent = symbol;
+      strip.appendChild(item);
+    });
+
+    reel.innerHTML = '';
+    reel.appendChild(strip);
+    reel.classList.add('spinning');
+    reel.classList.remove('reel-stop');
+
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateY(0)';
+
+    const symbolHeight = reel.clientHeight;
+
+    strip.offsetHeight;
+
+    await wait(index * stagger);
+
+    const reelDuration = duration + index * 260;
+
+    requestAnimationFrame(() => {
+      strip.style.transition =
+        `transform ${reelDuration}ms cubic-bezier(.10,.72,.12,1)`;
+
+      strip.style.transform =
+        `translateY(-${stopIndex * symbolHeight}px)`;
+    });
+
+    await wait(reelDuration);
+
+    reel.classList.remove('spinning');
+    reel.classList.add('reel-stop');
+
+    playSound('stop');
+  });
+
+  await Promise.all(tasks);
+}
+
+async function handleSpin() {
+  if (isPlaying) return;
+
+  if (bonusReady) {
+    await playBonusRound();
+  } else {
+    await playSlots();
+  }
 }
 
 async function playSlots() {
-  if (isPlaying) return;
+  if (isPlaying || bonusReady) return;
 
   const button = document.querySelector('#spin-button');
   const betInput = document.querySelector('#slot-bet');
@@ -658,20 +879,13 @@ async function playSlots() {
   isPlaying = true;
   button.disabled = true;
   button.innerHTML = '✨ GIRANDO...';
-  message.textContent = '¡QUE COMIENCE LA SUERTE!';
+
+  message.textContent = '¡LOS CARRETES ESTÁN EN MOVIMIENTO!';
   message.classList.remove('win');
 
   const reels = [1, 2, 3].map(i =>
     document.querySelector(`#reel-${i}`)
   );
-
-  const timers = reels.map(reel => {
-    reel.classList.add('spinning');
-    return setInterval(() => {
-      reel.textContent =
-        slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
-    }, 80);
-  });
 
   playSound('spin');
 
@@ -688,12 +902,9 @@ async function playSlots() {
       throw new Error('No se recibió el resultado de la tragamonedas.');
     }
 
-    await new Promise(resolve => setTimeout(resolve, 1300));
-    timers.forEach(clearInterval);
-
-    reels.forEach((reel, index) => {
-      reel.classList.remove('spinning');
-      reel.textContent = result.symbols[index];
+    await animateReels(reels, result.symbols, {
+      duration: 2800,
+      stagger: 380
     });
 
     updateBalances(result.new_balance);
@@ -701,7 +912,8 @@ async function playSlots() {
     const prize = Number(result.prize);
 
     if (prize > 0) {
-      message.textContent = `🎉 ¡GANASTE ${formatCredits(prize)} CRÉDITOS!`;
+      message.textContent =
+        `🎉 ¡GANASTE ${formatCredits(prize)} CRÉDITOS!`;
       message.classList.add('win');
       playSound('win');
     } else {
@@ -713,63 +925,64 @@ async function playSlots() {
       await supabase.rpc('get_slot_bonus_visual_state');
 
     if (!bonusError) {
-      const state = Array.isArray(bonusData) ? bonusData[0] : bonusData;
+      const state = Array.isArray(bonusData)
+        ? bonusData[0]
+        : bonusData;
+
       if (state) {
         renderJar(state.coins, state.is_ready);
 
-        if (result.bonus_unlocked) {
-          showCoinBurst();
-          message.textContent =
-            '🎁 ¡EL RECIPIENTE MISTERIOSO SE HA ABIERTO!';
+        if (result.bonus_unlocked || state.is_ready) {
+          bonusReady = true;
+          await unlockBonusAnimation();
         }
       }
     }
 
     await loadRecentHistory();
+
   } catch (error) {
-    timers.forEach(clearInterval);
-    reels.forEach(reel => reel?.classList.remove('spinning'));
     message.textContent = `ERROR: ${error.message}`;
+
   } finally {
     isPlaying = false;
+
     const currentButton = document.querySelector('#spin-button');
+
     if (currentButton) {
       currentButton.disabled = false;
-      currentButton.innerHTML = '<span>🎰</span> GIRAR';
+      currentButton.innerHTML = bonusReady
+        ? '<span>🎁</span> ACTIVAR BONO'
+        : '<span>🎰</span> GIRAR';
     }
   }
 }
 
 async function playBonusRound() {
-  if (isPlaying) return;
+  if (isPlaying || !bonusReady) return;
 
-  const button = document.querySelector('#bonus-play-button');
-  const round = document.querySelector('#bonus-round');
-  const resultMessage = document.querySelector('#bonus-result');
+  const button = document.querySelector('#spin-button');
+  const message = document.querySelector('#slot-message');
 
-  if (!button || !round || !resultMessage) return;
+  if (!button || !message) return;
 
   isPlaying = true;
   button.disabled = true;
-  button.textContent = '✨ PREPARANDO BONO...';
-  round.hidden = false;
-  resultMessage.textContent = '¡Mucha suerte!';
-  playSound('bonus');
+  button.innerHTML = '✨ GIRANDO BONO...';
 
-  const reels = Array.from({ length: 6 }, (_, index) =>
-    document.querySelector(`#bonus-reel-${index + 1}`)
+  message.textContent = '¡LOS SEIS CARRETES ESTÁN GIRANDO!';
+  message.classList.remove('win');
+
+  const reels = Array.from(
+    { length: 6 },
+    (_, index) => document.querySelector(`#reel-${index + 1}`)
   );
 
-  const timers = reels.map(reel => {
-    return setInterval(() => {
-      reel.textContent =
-        slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
-      reel.classList.add('spinning');
-    }, 90);
-  });
+  playSound('bonus');
 
   try {
     const { data, error } = await supabase.rpc('play_slots_bonus');
+
     if (error) throw error;
 
     const result = Array.isArray(data) ? data[0] : data;
@@ -778,43 +991,57 @@ async function playBonusRound() {
       throw new Error('No se recibió el resultado del bono.');
     }
 
-    await new Promise(resolve => setTimeout(resolve, 1600));
-    timers.forEach(clearInterval);
-
-    reels.forEach((reel, index) => {
-      reel.classList.remove('spinning');
-      reel.textContent = result.symbols[index];
+    await animateReels(reels, result.symbols, {
+      duration: 3200,
+      stagger: 330
     });
 
     updateBalances(result.new_balance);
 
     if (Number(result.prize) > 0) {
-      resultMessage.textContent =
-        `🎉 ¡${result.streak} ${result.winning_symbol} CONSECUTIVOS! ` +
-        `Ganaste ${formatCredits(result.prize)} créditos.`;
-      resultMessage.classList.add('win');
+      message.textContent =
+        `🎉 ¡${result.streak} ${result.winning_symbol} ` +
+        `CONSECUTIVOS! GANASTE ${formatCredits(result.prize)} CRÉDITOS.`;
+
+      message.classList.add('win');
       playSound('win');
     } else {
-      resultMessage.textContent =
-        'Esta vez no hubo combinación ganadora. ¡El próximo bono puede ser tuyo!';
-      resultMessage.classList.remove('win');
+      message.textContent =
+        'ESTA VEZ NO HUBO PREMIO. ¡SIGUE DISFRUTANDO!';
       playSound('lose');
     }
 
-    button.hidden = true;
-    button.disabled = false;
-    button.textContent = '🎁 JUGAR BONO ESPECIAL';
-
+    // El bono ya fue consumido por Supabase.
+    bonusReady = false;
     renderJar(0, false);
+
+    await wait(1800);
+
+    const machine = document.querySelector('.slots-machine');
+    if (machine) machine.classList.add('normal-return');
+
+    setBonusMode(false);
+
+    await wait(650);
+
+    if (machine) machine.classList.remove('normal-return');
+
     await loadRecentHistory();
+
   } catch (error) {
-    timers.forEach(clearInterval);
-    reels.forEach(reel => reel?.classList.remove('spinning'));
-    resultMessage.textContent = `ERROR: ${error.message}`;
-    button.disabled = false;
-    button.textContent = '🎁 JUGAR BONO ESPECIAL';
+    message.textContent = `ERROR: ${error.message}`;
+
   } finally {
     isPlaying = false;
+
+    const currentButton = document.querySelector('#spin-button');
+
+    if (currentButton) {
+      currentButton.disabled = false;
+      currentButton.innerHTML = bonusReady
+        ? '<span>🎁</span> ACTIVAR BONO'
+        : '<span>🎰</span> GIRAR';
+    }
   }
 }
 
@@ -839,8 +1066,11 @@ supabase.auth.onAuthStateChange(event => {
   if (event === 'SIGNED_OUT') {
     currentUser = null;
     currentProfile = null;
+    bonusReady = false;
+
     document.querySelector('#slots-modal')?.remove();
     document.body.classList.remove('game-open');
+
     renderAuth();
   }
 });
