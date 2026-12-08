@@ -22,12 +22,11 @@ const games = [
   { name: 'Keno', icon: '🍀', description: 'Elige tus números' }
 ];
 
-function showMessage(message) {
-  const element = document.querySelector('#message');
-  if (element) element.textContent = message;
+function phoneToEmail(phone) {
+  return `phone-${phone.replace(/\D/g, '')}@aurora.invalid`;
 }
 
-function renderAuth() {
+function renderAuth(message = '') {
   app.innerHTML = `
     <main class="page">
       <header class="header">
@@ -67,12 +66,11 @@ function renderAuth() {
           </button>
         </form>
 
-        <p id="message" class="message"></p>
+        <p id="message" class="message">${message}</p>
         <p class="security-note">
           Acceso con teléfono y contraseña. Sin códigos SMS.
         </p>
       </section>
-
       <footer>Aurora Casino · Créditos virtuales</footer>
     </main>
   `;
@@ -85,6 +83,7 @@ function renderAuth() {
   const confirmField = document.querySelector('#confirm-field');
   const confirmInput = document.querySelector('#confirm-password');
   const submitButton = document.querySelector('#submit-button');
+  const messageElement = document.querySelector('#message');
 
   function setMode(next) {
     mode = next;
@@ -94,7 +93,7 @@ function renderAuth() {
     confirmInput.required = mode === 'register';
     submitButton.textContent =
       mode === 'login' ? 'Iniciar sesión' : 'Crear mi cuenta';
-    showMessage('');
+    messageElement.textContent = '';
   }
 
   loginTab.onclick = () => setMode('login');
@@ -108,12 +107,19 @@ function renderAuth() {
     const confirmation = confirmInput.value;
 
     if (!/^\+[1-9]\d{7,14}$/.test(phone.replace(/[\s()-]/g, ''))) {
-      showMessage('Escribe tu teléfono con código de país. Ejemplo: +52...');
+      messageElement.textContent =
+        'Escribe tu teléfono con código de país. Ejemplo: +52...';
+      return;
+    }
+
+    if (password.length < 6) {
+      messageElement.textContent =
+        'La contraseña debe tener al menos 6 caracteres.';
       return;
     }
 
     if (mode === 'register' && password !== confirmation) {
-      showMessage('Las contraseñas no coinciden.');
+      messageElement.textContent = 'Las contraseñas no coinciden.';
       return;
     }
 
@@ -121,7 +127,7 @@ function renderAuth() {
     submitButton.textContent = 'Procesando...';
 
     try {
-      const email = `phone-${phone.replace(/\D/g, '')}@aurora.invalid`;
+      const email = phoneToEmail(phone);
 
       if (mode === 'register') {
         const { data, error } = await supabase.auth.signUp({
@@ -134,7 +140,8 @@ function renderAuth() {
         if (data.session) {
           await renderDashboard(data.session.user);
         } else {
-          showMessage('Cuenta creada, pero no se inició sesión. Revisa Supabase.');
+          messageElement.textContent =
+            'Cuenta creada, pero no se inició sesión. Revisa la configuración de Supabase.';
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -146,7 +153,7 @@ function renderAuth() {
         await renderDashboard(data.user);
       }
     } catch (error) {
-      showMessage(error.message);
+      messageElement.textContent = error.message;
     } finally {
       if (document.querySelector('#submit-button')) {
         submitButton.disabled = false;
@@ -165,14 +172,13 @@ async function renderDashboard(user) {
           <div class="logo">✦ AURORA</div>
           <div class="subtitle">VIRTUAL CASINO</div>
         </div>
-        <button id="logout-button" class="logout-button">
-          Salir
-        </button>
+        <button id="logout-button" class="logout-button">Salir</button>
       </header>
 
       <section class="welcome">
         <p>BIENVENIDO A AURORA</p>
         <h1>La diversión comienza aquí</h1>
+        <span>Descubre nuestros juegos de entretenimiento</span>
       </section>
 
       <section class="balance-card">
@@ -182,23 +188,31 @@ async function renderDashboard(user) {
         <div id="user-number" class="user-number"></div>
       </section>
 
-      <div class="section-heading">
-        <h2>Juegos del casino</h2>
-        <span>10 juegos</span>
-      </div>
+      <section class="games-section">
+        <div class="section-heading">
+          <div>
+            <h2>Juegos del casino</h2>
+            <p>Elige tu próximo juego favorito</p>
+          </div>
+          <span class="games-count">10 JUEGOS</span>
+        </div>
 
-      <section class="games-grid">
-        ${games.map((game, index) => `
-          <article class="game-card">
-            <div class="game-icon">${game.icon}</div>
-            <h3>${game.name}</h3>
-            <p>${game.description}</p>
-            <button class="game-button" disabled>
-              Próximamente
-            </button>
-          </article>
-        `).join('')}
+        <div class="games-grid">
+          ${games.map((game, index) => `
+            <article class="game-card">
+              <div class="game-number">${String(index + 1).padStart(2, '0')}</div>
+              <div class="game-icon">${game.icon}</div>
+              <h3>${game.name}</h3>
+              <p>${game.description}</p>
+              <button class="game-button" disabled>
+                Próximamente
+              </button>
+            </article>
+          `).join('')}
+        </div>
       </section>
+
+      <div id="profile-error" class="profile-error hidden"></div>
 
       <footer class="dash-footer">
         Aurora Casino · Entretenimiento con créditos virtuales
@@ -215,19 +229,27 @@ async function renderDashboard(user) {
     .from('profiles')
     .select('user_number, balance, status')
     .eq('user_id', user.id)
-    .single();
+    .maybeSingle();
 
   if (error) {
     document.querySelector('#balance').textContent = 'No disponible';
-    document.querySelector('#user-number').textContent =
-      'No se pudo cargar tu perfil.';
+    document.querySelector('#profile-error').classList.remove('hidden');
+    document.querySelector('#profile-error').textContent =
+      `Error al cargar el perfil: ${error.message} (Código: ${error.code || 'sin código'})`;
+    return;
+  }
+
+  if (!data) {
+    document.querySelector('#balance').textContent = 'No disponible';
+    document.querySelector('#profile-error').classList.remove('hidden');
+    document.querySelector('#profile-error').textContent =
+      'No encontramos un perfil asociado a esta cuenta. Hay que revisar el registro en Supabase.';
     return;
   }
 
   if (data.status === 'blocked') {
     await supabase.auth.signOut();
-    renderAuth();
-    showMessage('Tu cuenta está bloqueada.');
+    renderAuth('Tu cuenta está bloqueada.');
     return;
   }
 
@@ -235,11 +257,16 @@ async function renderDashboard(user) {
     Number(data.balance).toLocaleString('es-MX');
 
   document.querySelector('#user-number').textContent =
-    `Usuario: ${data.user_number}`;
+    `USUARIO ${data.user_number}`;
 }
 
 async function start() {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) {
+    renderAuth('No se pudo consultar tu sesión. Intenta nuevamente.');
+    return;
+  }
 
   if (data.session) {
     await renderDashboard(data.session.user);
@@ -249,7 +276,3 @@ async function start() {
 }
 
 start();
-
-supabase.auth.onAuthStateChange((event, session) => {
-  if (event === 'SIGNED_OUT') renderAuth();
-});
