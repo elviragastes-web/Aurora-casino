@@ -25,6 +25,8 @@ const games = [
   { name: 'Keno', icon: '🎯', description: 'Elige tus números' }
 ];
 
+const slotSymbols = ['🍒', '🍋', '🍇', '🔔', '💎', '7️⃣'];
+
 function phoneToEmail(phone) {
   const digits = phone.replace(/\D/g, '');
   return `phone-${digits}@aurora.invalid`;
@@ -43,6 +45,8 @@ function showMessage(message, type = 'error') {
 }
 
 function renderAuth() {
+  document.body.classList.remove('game-open');
+
   app.innerHTML = `
     <main class="auth-container">
       <section class="auth-card">
@@ -70,7 +74,6 @@ function renderAuth() {
             id="password"
             type="password"
             placeholder="Tu contraseña"
-            autocomplete="current-password"
             required
           />
 
@@ -149,7 +152,6 @@ function renderAuth() {
 
     submitButton.disabled = true;
     submitButton.textContent = 'Procesando...';
-    showMessage('');
 
     try {
       const email = phoneToEmail(phone);
@@ -169,11 +171,11 @@ function renderAuth() {
           currentUser = data.user;
           await renderDashboard();
         } else {
+          changeMode('login');
           showMessage(
-            'Cuenta creada. Ahora inicia sesión con tu teléfono y contraseña.',
+            'Cuenta creada. Ahora inicia sesión.',
             'success'
           );
-          changeMode('login');
         }
       } else {
         const { data, error } =
@@ -191,6 +193,7 @@ function renderAuth() {
       showMessage(error.message || 'Ocurrió un error.');
     } finally {
       const button = document.querySelector('#submit-auth');
+
       if (button) {
         button.disabled = false;
         button.textContent =
@@ -203,6 +206,8 @@ function renderAuth() {
 async function renderDashboard() {
   if (!currentUser) return;
 
+  document.body.classList.remove('game-open');
+
   app.innerHTML = `
     <div class="casino-container">
       <header class="casino-header">
@@ -210,6 +215,7 @@ async function renderDashboard() {
           <h1>AURORA <span>CASINO</span></h1>
           <p>Bienvenido a tu casino virtual</p>
         </div>
+
         <button id="logout-button" class="logout-button">
           Cerrar sesión
         </button>
@@ -233,6 +239,7 @@ async function renderDashboard() {
               <div class="game-icon">${game.icon}</div>
               <h3>${game.name}</h3>
               <p>${game.description}</p>
+
               <button
                 class="game-button"
                 data-game="${game.name}"
@@ -246,8 +253,6 @@ async function renderDashboard() {
           `).join('')}
         </div>
       </section>
-
-      <section id="game-area"></section>
     </div>
   `;
 
@@ -284,8 +289,7 @@ async function loadProfile() {
 
   if (error) {
     balanceElement.textContent = 'No disponible';
-    numberElement.textContent =
-      `Error al cargar el perfil: ${error.message}`;
+    numberElement.textContent = error.message;
     return;
   }
 
@@ -312,66 +316,111 @@ async function loadProfile() {
 }
 
 function renderSlots() {
-  const gameArea = document.querySelector('#game-area');
+  if (document.querySelector('#slots-modal')) return;
 
-  gameArea.innerHTML = `
-    <section class="slots-card">
-      <button id="close-slots" class="close-game">
-        ✕ Cerrar juego
-      </button>
+  document.body.classList.add('game-open');
 
-      <h2>🎰 TRAGAMONEDAS</h2>
-      <p>¡Consigue tres símbolos iguales!</p>
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="slots-modal" class="slots-modal">
+      <div class="slots-backdrop"></div>
 
-      <div class="slot-machine">
-        <div class="slot-reel" id="reel-1">❔</div>
-        <div class="slot-reel" id="reel-2">❔</div>
-        <div class="slot-reel" id="reel-3">❔</div>
-      </div>
+      <section class="slots-machine">
+        <button id="close-slots" class="close-game" aria-label="Cerrar">
+          ✕
+        </button>
 
-      <div class="slot-rules">
-        <p>🎉 Tres iguales: premio de 10 veces tu apuesta</p>
-        <p>✨ Dos iguales: premio de 2 veces tu apuesta</p>
-      </div>
+        <div class="machine-lights">
+          <span>✦</span><span>✦</span><span>✦</span>
+          <span>✦</span><span>✦</span><span>✦</span>
+          <span>✦</span><span>✦</span><span>✦</span>
+        </div>
 
-      <label for="slot-bet">Tu apuesta en créditos</label>
-      <input
-        id="slot-bet"
-        type="number"
-        min="1"
-        max="1000"
-        step="1"
-        value="100"
-      />
+        <div class="slots-heading">
+          <div class="slots-crown">👑</div>
+          <h2>AURORA <span>SLOTS</span></h2>
+          <p>¡LA SUERTE ESTÁ DE TU LADO!</p>
+        </div>
 
-      <button id="spin-button" class="spin-button">
-        GIRAR 🎰
-      </button>
+        <div class="jackpot-display">
+          ✨ TRIPLE JACKPOT ✨
+        </div>
 
-      <div id="slot-message" class="slot-message">
-        ¡Mucha suerte!
-      </div>
+        <div class="slot-window">
+          <div class="slot-reel" id="reel-1">🍒</div>
+          <div class="slot-reel" id="reel-2">💎</div>
+          <div class="slot-reel" id="reel-3">7️⃣</div>
+        </div>
 
-      <p class="slot-balance">
-        Saldo: <strong id="slot-balance">
-          ${formatCredits(currentProfile?.balance)}
-        </strong> créditos
-      </p>
-    </section>
-  `;
+        <div class="slot-result" id="slot-message">
+          ¡PREPÁRATE PARA GANAR!
+        </div>
+
+        <div class="slot-rules">
+          <div>💎 Tres iguales: <strong>10x</strong></div>
+          <div>🍒 Dos iguales: <strong>2x</strong></div>
+        </div>
+
+        <div class="slot-controls">
+          <label for="slot-bet">APUESTA EN CRÉDITOS</label>
+
+          <div class="bet-control">
+            <button id="bet-minus" type="button">−</button>
+            <input
+              id="slot-bet"
+              type="number"
+              min="1"
+              max="1000"
+              step="1"
+              value="100"
+            />
+            <button id="bet-plus" type="button">+</button>
+          </div>
+
+          <button id="spin-button" class="spin-button">
+            <span>🎰</span> GIRAR
+          </button>
+        </div>
+
+        <div class="slot-balance">
+          <span>SALDO DISPONIBLE</span>
+          <strong id="slot-balance">
+            ${formatCredits(currentProfile?.balance)}
+          </strong>
+          <small>CRÉDITOS VIRTUALES</small>
+        </div>
+
+        <div class="machine-footer">
+          AURORA CASINO · JUEGO DE ENTRETENIMIENTO
+        </div>
+      </section>
+    </div>
+  `);
+
+  const closeModal = () => {
+    document.querySelector('#slots-modal')?.remove();
+    document.body.classList.remove('game-open');
+  };
 
   document.querySelector('#close-slots')
+    .addEventListener('click', closeModal);
+
+  document.querySelector('.slots-backdrop')
+    .addEventListener('click', closeModal);
+
+  document.querySelector('#bet-minus')
     .addEventListener('click', () => {
-      gameArea.innerHTML = '';
+      const input = document.querySelector('#slot-bet');
+      input.value = Math.max(1, Number(input.value || 1) - 10);
+    });
+
+  document.querySelector('#bet-plus')
+    .addEventListener('click', () => {
+      const input = document.querySelector('#slot-bet');
+      input.value = Math.min(1000, Number(input.value || 1) + 10);
     });
 
   document.querySelector('#spin-button')
     .addEventListener('click', playSlots);
-
-  gameArea.scrollIntoView({
-  behavior: 'smooth',
-  block: 'start'
-});
 }
 
 async function playSlots() {
@@ -379,22 +428,38 @@ async function playSlots() {
   const betInput = document.querySelector('#slot-bet');
   const message = document.querySelector('#slot-message');
 
+  if (!button || !betInput || !message) return;
+
   const bet = Number(betInput.value);
 
   if (!Number.isInteger(bet) || bet < 1 || bet > 1000) {
-    message.textContent =
-      'La apuesta debe ser de 1 a 1000 créditos.';
+    message.textContent = 'APUESTA ENTRE 1 Y 1000 CRÉDITOS';
     return;
   }
 
   if (bet > Number(currentProfile?.balance || 0)) {
-    message.textContent = 'No tienes créditos suficientes.';
+    message.textContent = 'NO TIENES CRÉDITOS SUFICIENTES';
     return;
   }
 
   button.disabled = true;
-  button.textContent = 'GIRANDO...';
-  message.textContent = '¡Buena suerte!';
+  button.innerHTML = '✨ GIRANDO...';
+  message.textContent = '¡QUE COMIENCE LA SUERTE!';
+
+  const reels = [
+    document.querySelector('#reel-1'),
+    document.querySelector('#reel-2'),
+    document.querySelector('#reel-3')
+  ];
+
+  const timers = reels.map((reel) => {
+    reel.classList.add('spinning');
+
+    return setInterval(() => {
+      reel.textContent =
+        slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+    }, 80);
+  });
 
   try {
     const { data, error } = await supabase.rpc('play_slots', {
@@ -405,42 +470,53 @@ async function playSlots() {
 
     const result = Array.isArray(data) ? data[0] : data;
 
-    if (!result) {
-      throw new Error('No se recibió el resultado del juego.');
+    if (!result || !Array.isArray(result.symbols)) {
+      throw new Error('No se recibió el resultado de la tragamonedas.');
     }
 
-    const symbols = result.symbols;
+    await new Promise(resolve => setTimeout(resolve, 1200));
+
+    timers.forEach(clearInterval);
+
+    reels.forEach((reel, index) => {
+      reel.classList.remove('spinning');
+      reel.textContent = result.symbols[index];
+    });
+
     const prize = Number(result.prize);
     const newBalance = Number(result.new_balance);
 
-    document.querySelector('#reel-1').textContent = symbols[0];
-    document.querySelector('#reel-2').textContent = symbols[1];
-    document.querySelector('#reel-3').textContent = symbols[2];
-
     currentProfile.balance = newBalance;
 
-    document.querySelector('#balance-value').textContent =
-      `${formatCredits(newBalance)} créditos`;
+    const dashboardBalance = document.querySelector('#balance-value');
+
+    if (dashboardBalance) {
+      dashboardBalance.textContent =
+        `${formatCredits(newBalance)} créditos`;
+    }
 
     document.querySelector('#slot-balance').textContent =
       formatCredits(newBalance);
 
     if (prize > 0) {
       message.textContent =
-        `🎉 ¡FELICIDADES! Ganaste ${formatCredits(prize)} créditos.`;
+        `🎉 ¡GANASTE ${formatCredits(prize)} CRÉDITOS!`;
+      message.classList.add('win');
     } else {
-      message.textContent =
-        'Esta vez no hubo premio. ¡Inténtalo de nuevo!';
+      message.textContent = '😢 SIN PREMIO. ¡INTÉNTALO OTRA VEZ!';
+      message.classList.remove('win');
     }
   } catch (error) {
-    message.textContent =
-      `Error: ${error.message || 'No se pudo jugar.'}`;
+    timers.forEach(clearInterval);
+    reels.forEach(reel => reel.classList.remove('spinning'));
+
+    message.textContent = `ERROR: ${error.message}`;
   } finally {
     const currentButton = document.querySelector('#spin-button');
 
     if (currentButton) {
       currentButton.disabled = false;
-      currentButton.textContent = 'GIRAR 🎰';
+      currentButton.innerHTML = '<span>🎰</span> GIRAR';
     }
   }
 }
@@ -462,10 +538,12 @@ async function start() {
   }
 }
 
-supabase.auth.onAuthStateChange((event, session) => {
+supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_OUT') {
     currentUser = null;
     currentProfile = null;
+    document.querySelector('#slots-modal')?.remove();
+    document.body.classList.remove('game-open');
     renderAuth();
   }
 });
