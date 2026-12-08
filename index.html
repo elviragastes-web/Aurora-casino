@@ -1,67 +1,15 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#090b12" />
-  <meta name="description" content="Aurora Casino - sala de juegos con créditos virtuales." />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090914">
+  <meta name="description" content="Aurora Casino - Juegos de entretenimiento con créditos virtuales">
   <title>Aurora Casino</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">A</span><span>AURORA<span class="gold">CASINO</span></span></a>
-    <nav><a href="#juegos" class="active">Juegos</a><a href="#promos">Promociones</a><a href="#footer">Acerca de</a></nav>
-    <div class="account">
-      <div class="balance"><small>SALDO DEMO</small><strong id="balance">10,000</strong><span>✦ créditos</span></div>
-      <button class="avatar" aria-label="Perfil">G</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse"></span> SALA DE JUEGOS · MODO DEMO</div>
-        <h1>La suerte está<br>de tu <em>lado.</em></h1>
-        <p>Entra, elige tu juego favorito y disfruta la emoción. Aquí juegas con créditos virtuales.</p>
-        <a class="primary-btn" href="#juegos">EXPLORAR JUEGOS <span>↗</span></a>
-        <div class="hero-stats"><div><b>10</b><small>JUEGOS</small></div><i></i><div><b>100%</b><small>GRATIS DEMO</small></div><i></i><div><b>24/7</b><small>DIVERSIÓN</small></div></div>
-      </div>
-      <div class="hero-art">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="hero-chip chip-one">✦</div><div class="hero-chip chip-two">7</div>
-        <div class="hero-crown">♛</div><div class="hero-coin">A</div>
-        <div class="hero-label"><span>★</span> TU PRÓXIMA PARTIDA TE ESPERA</div>
-      </div>
-    </section>
-
-    <section class="promo-strip" id="promos">
-      <div class="promo-icon">🎁</div><div><b>¡Bienvenido a Aurora!</b><small>Comienzas con 10,000 créditos virtuales para probar todos los juegos.</small></div>
-      <span class="promo-tag">BONO DEMO</span>
-    </section>
-
-    <section class="games-section" id="juegos">
-      <div class="section-heading"><div><div class="eyebrow">ELIGE TU EXPERIENCIA</div><h2>Juegos <em>populares</em></h2></div><div class="game-count">10 EXPERIENCIAS <span>✦</span></div></div>
-      <div class="filters"><button class="filter active" data-filter="all">Todos <span>10</span></button><button class="filter" data-filter="cards">Cartas</button><button class="filter" data-filter="chance">Azar</button><button class="filter" data-filter="arcade">Arcade</button></div>
-      <div class="games-grid" id="gamesGrid"></div>
-    </section>
-  </main>
-
-  <footer id="footer"><a class="brand" href="#"><span class="brand-mark">A</span><span>AURORA<span class="gold">CASINO</span></span></a><p>Proyecto de demostración. Solo utiliza créditos virtuales sin valor monetario.</p><span>© 2026 Aurora Casino</span></footer>
-
-  <div class="modal-backdrop hidden" id="gameModal">
-    <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="close-modal" id="closeModal" aria-label="Cerrar">×</button>
-      <div class="modal-kicker">AURORA CASINO · MODO DEMO</div><h2 id="modalTitle">Juego</h2><p class="modal-desc" id="modalDesc"></p>
-      <div class="game-stage" id="gameStage"></div>
-      <div class="play-controls"><label for="betAmount">Créditos por partida</label><div class="bet-row"><button id="betDown">−</button><input id="betAmount" type="number" min="10" max="5000" step="10" value="100"><button id="betUp">+</button></div><small>Mínimo 10 · Máximo 5,000</small></div>
-      <div class="result" id="gameResult" aria-live="polite">¡Que comience el juego!</div>
-    </section>
-  </div>
+  <div id="app"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
