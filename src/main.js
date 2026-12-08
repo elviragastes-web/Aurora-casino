@@ -2,19 +2,32 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY
+);
 
 const app = document.querySelector('#app');
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const games = [
+  { name: 'Ruleta', icon: '🎡', description: 'La suerte gira contigo' },
+  { name: 'Blackjack', icon: '🃏', description: 'Acércate a 21' },
+  { name: 'Tragamonedas', icon: '🎰', description: 'Prueba tu fortuna' },
+  { name: 'Dados', icon: '🎲', description: 'Lanza y gana' },
+  { name: 'Baccarat', icon: '♦️', description: 'Un clásico del casino' },
+  { name: 'Poker', icon: '♠️', description: 'Pon a prueba tu estrategia' },
+  { name: 'Crash', icon: '🚀', description: '¿Cuándo retirarás?' },
+  { name: 'Plinko', icon: '🔴', description: 'Deja caer la bola' },
+  { name: 'Mines', icon: '💎', description: 'Encuentra los diamantes' },
+  { name: 'Keno', icon: '🍀', description: 'Elige tus números' }
+];
 
-function phoneToEmail(phone) {
-  const digits = phone.replace(/\D/g, '');
-  return `phone-${digits}@aurora.invalid`;
+function showMessage(message) {
+  const element = document.querySelector('#message');
+  if (element) element.textContent = message;
 }
 
-function render() {
+function renderAuth() {
   app.innerHTML = `
     <main class="page">
       <header class="header">
@@ -30,44 +43,23 @@ function render() {
         </p>
 
         <div class="tabs">
-          <button id="login-tab" class="tab active">
-            Iniciar sesión
-          </button>
-          <button id="register-tab" class="tab">
-            Registrarme
-          </button>
+          <button id="login-tab" class="tab active">Iniciar sesión</button>
+          <button id="register-tab" class="tab">Registrarme</button>
         </div>
 
         <form id="auth-form">
           <label for="phone">Número de teléfono</label>
-          <input
-            id="phone"
-            type="tel"
-            placeholder="+52 5512345678"
-            autocomplete="tel"
-            required
-          >
+          <input id="phone" type="tel"
+            placeholder="+52 5512345678" required>
 
           <label for="password">Contraseña</label>
-          <input
-            id="password"
-            type="password"
-            placeholder="Tu contraseña"
-            minlength="6"
-            autocomplete="current-password"
-            required
-          >
+          <input id="password" type="password"
+            placeholder="Tu contraseña" minlength="6" required>
 
           <div id="confirm-field" class="hidden">
-            <label for="confirm-password">
-              Confirmar contraseña
-            </label>
-            <input
-              id="confirm-password"
-              type="password"
-              placeholder="Repite tu contraseña"
-              minlength="6"
-            >
+            <label for="confirm-password">Confirmar contraseña</label>
+            <input id="confirm-password" type="password"
+              placeholder="Repite tu contraseña" minlength="6">
           </div>
 
           <button class="primary-button" type="submit" id="submit-button">
@@ -76,15 +68,12 @@ function render() {
         </form>
 
         <p id="message" class="message"></p>
-
         <p class="security-note">
           Acceso con teléfono y contraseña. Sin códigos SMS.
         </p>
       </section>
 
-      <footer>
-        Aurora Casino · Entretenimiento con créditos virtuales
-      </footer>
+      <footer>Aurora Casino · Créditos virtuales</footer>
     </main>
   `;
 
@@ -96,26 +85,22 @@ function render() {
   const confirmField = document.querySelector('#confirm-field');
   const confirmInput = document.querySelector('#confirm-password');
   const submitButton = document.querySelector('#submit-button');
-  const message = document.querySelector('#message');
 
-  function setMode(nextMode) {
-    mode = nextMode;
-
+  function setMode(next) {
+    mode = next;
     loginTab.classList.toggle('active', mode === 'login');
     registerTab.classList.toggle('active', mode === 'register');
     confirmField.classList.toggle('hidden', mode !== 'register');
     confirmInput.required = mode === 'register';
-
     submitButton.textContent =
       mode === 'login' ? 'Iniciar sesión' : 'Crear mi cuenta';
-
-    message.textContent = '';
+    showMessage('');
   }
 
-  loginTab.addEventListener('click', () => setMode('login'));
-  registerTab.addEventListener('click', () => setMode('register'));
+  loginTab.onclick = () => setMode('login');
+  registerTab.onclick = () => setMode('register');
 
-  form.addEventListener('submit', async (event) => {
+  form.onsubmit = async (event) => {
     event.preventDefault();
 
     const phone = document.querySelector('#phone').value.trim();
@@ -123,28 +108,20 @@ function render() {
     const confirmation = confirmInput.value;
 
     if (!/^\+[1-9]\d{7,14}$/.test(phone.replace(/[\s()-]/g, ''))) {
-      message.textContent =
-        'Escribe tu teléfono con código de país. Ejemplo: +52...';
-      return;
-    }
-
-    if (password.length < 6) {
-      message.textContent =
-        'La contraseña debe tener al menos 6 caracteres.';
+      showMessage('Escribe tu teléfono con código de país. Ejemplo: +52...');
       return;
     }
 
     if (mode === 'register' && password !== confirmation) {
-      message.textContent = 'Las contraseñas no coinciden.';
+      showMessage('Las contraseñas no coinciden.');
       return;
     }
 
     submitButton.disabled = true;
     submitButton.textContent = 'Procesando...';
-    message.textContent = '';
 
     try {
-      const email = phoneToEmail(phone);
+      const email = `phone-${phone.replace(/\D/g, '')}@aurora.invalid`;
 
       if (mode === 'register') {
         const { data, error } = await supabase.auth.signUp({
@@ -155,29 +132,124 @@ function render() {
         if (error) throw error;
 
         if (data.session) {
-          message.textContent = '¡Cuenta creada correctamente!';
+          await renderDashboard(data.session.user);
         } else {
-          message.textContent =
-            'La cuenta se creó, pero no se inició sesión. Revisa la configuración de Supabase.';
+          showMessage('Cuenta creada, pero no se inició sesión. Revisa Supabase.');
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password
         });
 
         if (error) throw error;
-
-        message.textContent = '¡Inicio de sesión correcto!';
+        await renderDashboard(data.user);
       }
     } catch (error) {
-      message.textContent = error.message;
+      showMessage(error.message);
     } finally {
-      submitButton.disabled = false;
-      submitButton.textContent =
-        mode === 'login' ? 'Iniciar sesión' : 'Crear mi cuenta';
+      if (document.querySelector('#submit-button')) {
+        submitButton.disabled = false;
+        submitButton.textContent =
+          mode === 'login' ? 'Iniciar sesión' : 'Crear mi cuenta';
+      }
     }
-  });
+  };
 }
 
-render();
+async function renderDashboard(user) {
+  app.innerHTML = `
+    <main class="dashboard">
+      <header class="dash-header">
+        <div>
+          <div class="logo">✦ AURORA</div>
+          <div class="subtitle">VIRTUAL CASINO</div>
+        </div>
+        <button id="logout-button" class="logout-button">
+          Salir
+        </button>
+      </header>
+
+      <section class="welcome">
+        <p>BIENVENIDO A AURORA</p>
+        <h1>La diversión comienza aquí</h1>
+      </section>
+
+      <section class="balance-card">
+        <p>SALDO DISPONIBLE</p>
+        <div id="balance" class="balance-number">Cargando...</div>
+        <span>CRÉDITOS VIRTUALES</span>
+        <div id="user-number" class="user-number"></div>
+      </section>
+
+      <div class="section-heading">
+        <h2>Juegos del casino</h2>
+        <span>10 juegos</span>
+      </div>
+
+      <section class="games-grid">
+        ${games.map((game, index) => `
+          <article class="game-card">
+            <div class="game-icon">${game.icon}</div>
+            <h3>${game.name}</h3>
+            <p>${game.description}</p>
+            <button class="game-button" disabled>
+              Próximamente
+            </button>
+          </article>
+        `).join('')}
+      </section>
+
+      <footer class="dash-footer">
+        Aurora Casino · Entretenimiento con créditos virtuales
+      </footer>
+    </main>
+  `;
+
+  document.querySelector('#logout-button').onclick = async () => {
+    await supabase.auth.signOut();
+    renderAuth();
+  };
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('user_number, balance, status')
+    .eq('user_id', user.id)
+    .single();
+
+  if (error) {
+    document.querySelector('#balance').textContent = 'No disponible';
+    document.querySelector('#user-number').textContent =
+      'No se pudo cargar tu perfil.';
+    return;
+  }
+
+  if (data.status === 'blocked') {
+    await supabase.auth.signOut();
+    renderAuth();
+    showMessage('Tu cuenta está bloqueada.');
+    return;
+  }
+
+  document.querySelector('#balance').textContent =
+    Number(data.balance).toLocaleString('es-MX');
+
+  document.querySelector('#user-number').textContent =
+    `Usuario: ${data.user_number}`;
+}
+
+async function start() {
+  const { data } = await supabase.auth.getSession();
+
+  if (data.session) {
+    await renderDashboard(data.session.user);
+  } else {
+    renderAuth();
+  }
+}
+
+start();
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') renderAuth();
+});
