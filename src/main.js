@@ -1,3 +1,4 @@
+
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
 
@@ -6,10 +7,11 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 const app = document.querySelector('#app');
 
-let supabase = null;
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-if (SUPABASE_URL && SUPABASE_KEY) {
-  supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+function phoneToEmail(phone) {
+  const digits = phone.replace(/\D/g, '');
+  return `phone-${digits}@aurora.invalid`;
 }
 
 function render() {
@@ -28,8 +30,12 @@ function render() {
         </p>
 
         <div class="tabs">
-          <button id="login-tab" class="tab active">Iniciar sesión</button>
-          <button id="register-tab" class="tab">Registrarme</button>
+          <button id="login-tab" class="tab active">
+            Iniciar sesión
+          </button>
+          <button id="register-tab" class="tab">
+            Registrarme
+          </button>
         </div>
 
         <form id="auth-form">
@@ -53,7 +59,9 @@ function render() {
           >
 
           <div id="confirm-field" class="hidden">
-            <label for="confirm-password">Confirmar contraseña</label>
+            <label for="confirm-password">
+              Confirmar contraseña
+            </label>
             <input
               id="confirm-password"
               type="password"
@@ -68,6 +76,7 @@ function render() {
         </form>
 
         <p id="message" class="message"></p>
+
         <p class="security-note">
           Acceso con teléfono y contraseña. Sin códigos SMS.
         </p>
@@ -85,16 +94,21 @@ function render() {
   const registerTab = document.querySelector('#register-tab');
   const form = document.querySelector('#auth-form');
   const confirmField = document.querySelector('#confirm-field');
+  const confirmInput = document.querySelector('#confirm-password');
   const submitButton = document.querySelector('#submit-button');
   const message = document.querySelector('#message');
 
   function setMode(nextMode) {
     mode = nextMode;
+
     loginTab.classList.toggle('active', mode === 'login');
     registerTab.classList.toggle('active', mode === 'register');
     confirmField.classList.toggle('hidden', mode !== 'register');
+    confirmInput.required = mode === 'register';
+
     submitButton.textContent =
       mode === 'login' ? 'Iniciar sesión' : 'Crear mi cuenta';
+
     message.textContent = '';
   }
 
@@ -104,18 +118,11 @@ function render() {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    if (!supabase) {
-      message.textContent =
-        'La conexión con Supabase todavía no está configurada.';
-      return;
-    }
-
     const phone = document.querySelector('#phone').value.trim();
     const password = document.querySelector('#password').value;
-    const confirmation =
-      document.querySelector('#confirm-password').value;
+    const confirmation = confirmInput.value;
 
-    if (!phone.startsWith('+')) {
+    if (!/^\+[1-9]\d{7,14}$/.test(phone.replace(/[\s()-]/g, ''))) {
       message.textContent =
         'Escribe tu teléfono con código de país. Ejemplo: +52...';
       return;
@@ -137,9 +144,11 @@ function render() {
     message.textContent = '';
 
     try {
+      const email = phoneToEmail(phone);
+
       if (mode === 'register') {
         const { data, error } = await supabase.auth.signUp({
-          phone,
+          email,
           password
         });
 
@@ -149,11 +158,11 @@ function render() {
           message.textContent = '¡Cuenta creada correctamente!';
         } else {
           message.textContent =
-            'Cuenta creada. Revisa la configuración de confirmación de teléfono.';
+            'La cuenta se creó, pero no se inició sesión. Revisa la configuración de Supabase.';
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          phone,
+          email,
           password
         });
 
