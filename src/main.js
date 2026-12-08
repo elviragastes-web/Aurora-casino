@@ -14,6 +14,8 @@ let currentProfile = null;
 let isPlaying = false;
 let bonusReady = false;
 let audioContext = null;
+let lastJarCoinCount = 0;
+let fakeHammerRunning = false;
 
 const games = [
   { name: 'Ruleta', icon: '🎡', description: 'Prueba tu suerte' },
@@ -71,7 +73,8 @@ function playSound(type = 'spin') {
       stop: [420, 300],
       win: [523, 659, 784, 1046],
       lose: [300, 240],
-      bonus: [330, 440, 660, 880, 1100, 1320]
+      bonus: [330, 440, 660, 880, 1100, 1320],
+      hammer: [150, 100, 75]
     };
 
     const notes = sounds[type] || sounds.spin;
@@ -350,8 +353,6 @@ function updateBalances(balance) {
   }
 }
 
-// Crea los carretes dentro de la misma ventana.
-// En modo normal crea 3; en modo bono crea 6.
 function setBonusMode(enabled) {
   const machine = document.querySelector('.slots-machine');
   const windowElement = document.querySelector('#slot-window');
@@ -387,7 +388,7 @@ function setBonusMode(enabled) {
   const betInput = document.querySelector('#slot-bet');
   if (betInput) betInput.disabled = bonusReady;
 
-  document.querySelectorAll('.bet-control button, .quick-bet')
+  document.querySelectorAll('.bet-control button')
     .forEach(control => {
       control.disabled = bonusReady;
     });
@@ -414,8 +415,7 @@ function renderSlots() {
 
   document.body.classList.add('game-open');
   bonusReady = false;
-
-  app.insertAdjacentHTML('beforeend', '');
+  lastJarCoinCount = 0;
 
   document.body.insertAdjacentHTML('beforeend', `
     <div id="slots-modal" class="slots-modal">
@@ -441,14 +441,27 @@ function renderSlots() {
         <div class="bonus-area">
           <p class="bonus-title">✨ RECIPIENTE MISTERIOSO ✨</p>
 
+          <div class="hammer-scene">
+            <div class="hammer-glow"></div>
+            <div class="jar-hammer" id="jar-hammer">
+              <span class="hammer-head"></span>
+              <span class="hammer-handle"></span>
+            </div>
+          </div>
+
           <div id="bonus-jar" class="bonus-jar">
+            <div class="jar-mouth"></div>
+            <div class="jar-neck"></div>
             <div class="jar-glass">
+              <div class="jar-reflection"></div>
               <div id="jar-fill" class="jar-fill"></div>
               <div id="jar-coins" class="jar-coins"></div>
               <div class="jar-shine"></div>
               <div class="jar-crack"></div>
+              <div class="jar-glass-shard shard-one"></div>
+              <div class="jar-glass-shard shard-two"></div>
+              <div class="jar-glass-shard shard-three"></div>
             </div>
-            <div class="jar-neck"></div>
             <div class="jar-base"></div>
           </div>
 
@@ -475,20 +488,23 @@ function renderSlots() {
         </div>
 
         <div class="slot-controls">
-          <label for="slot-bet">APUESTA EN CRÉDITOS</label>
+          <div class="controls-topline">
+            <div class="bet-box">
+              <label for="slot-bet">APUESTA</label>
+              <div class="bet-control">
+                <button id="bet-minus" type="button" aria-label="Bajar apuesta">−</button>
+                <input id="slot-bet" type="number"
+                  min="0.80" max="1000" step="0.20" value="0.80" />
+                <button id="bet-plus" type="button" aria-label="Subir apuesta">+</button>
+              </div>
+            </div>
 
-          <div class="bet-control">
-            <button id="bet-minus" type="button">−</button>
-            <input id="slot-bet" type="number"
-              min="0.80" max="1000" step="0.20" value="0.80" />
-            <button id="bet-plus" type="button">+</button>
-          </div>
-
-          <div class="quick-bets">
-            ${[10, 50, 100, 250, 500].map(value => `
-              <button type="button" class="quick-bet"
-                data-bet="${value}">${value}</button>
-            `).join('')}
+            <div class="slot-balance-mini">
+              <span>💰 SALDO</span>
+              <strong id="slot-balance">
+                ${formatCredits(currentProfile?.balance)}
+              </strong>
+            </div>
           </div>
 
           <button id="spin-button" class="spin-button">
@@ -500,14 +516,6 @@ function renderSlots() {
           <h3>📜 Últimas partidas</h3>
           <div id="history-list">Cargando historial...</div>
         </section>
-
-        <div class="slot-balance">
-          <span>SALDO DISPONIBLE</span>
-          <strong id="slot-balance">
-            ${formatCredits(currentProfile?.balance)}
-          </strong>
-          <small>CRÉDITOS VIRTUALES</small>
-        </div>
 
         <button id="fullscreen-button" class="fullscreen-button">
           ⛶ Pantalla completa
@@ -537,27 +545,16 @@ function renderSlots() {
 
   document.querySelector('#bet-minus').addEventListener('click', () => {
     const input = document.querySelector('#slot-bet');
-    input.value = Math.max(
-      0.8,
-      Number(input.value || 0.8) - 0.2
-    ).toFixed(2);
+    const value = Math.round(Number(input.value || 0.8) * 100);
+    input.value = (Math.max(80, value - 20) / 100).toFixed(2);
   });
 
   document.querySelector('#bet-plus').addEventListener('click', () => {
     const input = document.querySelector('#slot-bet');
-    input.value = Math.min(
-      1000,
-      Number(input.value || 0.8) + 0.2
-    ).toFixed(2);
+    const value = Math.round(Number(input.value || 0.8) * 100);
+    input.value = (Math.min(100000, value + 20) / 100).toFixed(2);
   });
 
-  document.querySelectorAll('.quick-bet').forEach(button => {
-    button.addEventListener('click', () => {
-      document.querySelector('#slot-bet').value = button.dataset.bet;
-    });
-  });
-
-  // El mismo botón decide si gira normal o activa el bono.
   document.querySelector('#spin-button')
     .addEventListener('click', handleSpin);
 
@@ -581,6 +578,26 @@ function renderSlots() {
   loadRecentHistory();
 }
 
+function createFallingCoin(index, total) {
+  const coin = document.createElement('span');
+  coin.className = 'jar-coin';
+  coin.textContent = '$';
+
+  const column = index % 5;
+  const row = Math.floor(index / 5);
+
+  const left = 9 + column * 18 + (Math.random() * 8 - 4);
+  const bottom = 5 + row * 12 + Math.random() * 4;
+
+  coin.style.left = `${left}%`;
+  coin.style.setProperty('--coin-bottom', `${bottom}%`);
+  coin.style.setProperty('--fall-delay', `${Math.random() * 0.12}s`);
+  coin.style.setProperty('--coin-tilt', `${Math.random() * 50 - 25}deg`);
+  coin.style.setProperty('--coin-duration', `${0.55 + Math.random() * 0.25}s`);
+
+  return coin;
+}
+
 function renderJar(coins, ready) {
   const jarCoins = document.querySelector('#jar-coins');
   const jarFill = document.querySelector('#jar-fill');
@@ -590,28 +607,63 @@ function renderJar(coins, ready) {
 
   const amount = Math.max(0, Math.min(24, Number(coins || 0)));
 
-  jarCoins.innerHTML = '';
+  if (amount < lastJarCoinCount) {
+    jarCoins.innerHTML = '';
+    lastJarCoinCount = 0;
+  }
 
-  for (let i = 0; i < amount; i++) {
-    const coin = document.createElement('span');
-    coin.className = 'jar-coin';
-    coin.textContent = '🪙';
-    coin.style.setProperty('--coin-index', i);
+  for (let i = lastJarCoinCount; i < amount; i++) {
+    const coin = createFallingCoin(i, amount);
     jarCoins.appendChild(coin);
   }
 
-  jarFill.style.height =
-    `${Math.min(90, amount / 24 * 90)}%`;
+  const addedCoins = amount > lastJarCoinCount;
+  lastJarCoinCount = amount;
 
+  jarFill.style.height = `${Math.min(88, amount / 24 * 88)}%`;
   jar.classList.toggle('jar-ready', Boolean(ready));
 
   const jarMessage = document.querySelector('#jar-message');
 
   if (jarMessage) {
     jarMessage.textContent = ready
-      ? '¡El recipiente está lleno! Activa el bono en la máquina.'
-      : 'Las monedas especiales llenan el recipiente...';
+      ? '¡El recipiente está lleno! El bono está listo.'
+      : '¡Las monedas están cayendo! Sigue reuniéndolas.';
   }
+
+  if (addedCoins && !ready && amount > 1 && Math.random() < 0.16) {
+    fakeHammerStrike();
+  }
+}
+
+async function fakeHammerStrike() {
+  if (fakeHammerRunning || bonusReady || isPlaying) return;
+
+  const hammer = document.querySelector('#jar-hammer');
+  const jar = document.querySelector('#bonus-jar');
+
+  if (!hammer || !jar) return;
+
+  fakeHammerRunning = true;
+
+  hammer.classList.add('hammer-windup');
+  await wait(350);
+
+  hammer.classList.remove('hammer-windup');
+  hammer.classList.add('hammer-strike');
+  jar.classList.add('jar-cracking');
+
+  playSound('hammer');
+  await wait(450);
+
+  hammer.classList.remove('hammer-strike');
+  jar.classList.remove('jar-cracking');
+  jar.classList.add('jar-fake-save');
+
+  await wait(350);
+  jar.classList.remove('jar-fake-save');
+
+  fakeHammerRunning = false;
 }
 
 async function loadBonusState() {
@@ -694,7 +746,7 @@ function showCoinBurst() {
 
   burst.innerHTML = '';
 
-  const types = ['🪙', '🏆', '✨', '💎', '🌟'];
+  const types = ['$', '🪙', '✨', '💎', '🌟'];
 
   for (let i = 0; i < 48; i++) {
     const particle = document.createElement('span');
@@ -706,10 +758,7 @@ function showCoinBurst() {
       '--distance',
       `${90 + Math.random() * 160}px`
     );
-    particle.style.setProperty(
-      '--delay',
-      `${Math.random() * 0.3}s`
-    );
+    particle.style.setProperty('--delay', `${Math.random() * 0.3}s`);
 
     burst.appendChild(particle);
   }
@@ -726,12 +775,11 @@ function showCoinBurst() {
   }, 2300);
 }
 
-// La máquina se transforma en el mismo lugar.
-// No aparece otro panel ni otro botón.
 async function unlockBonusAnimation() {
   const machine = document.querySelector('.slots-machine');
   const message = document.querySelector('#slot-message');
   const jar = document.querySelector('#bonus-jar');
+  const hammer = document.querySelector('#jar-hammer');
 
   if (!machine || !message || !jar) return;
 
@@ -743,22 +791,35 @@ async function unlockBonusAnimation() {
   machine.classList.add('bonus-chaos');
   jar.classList.add('jar-cracking');
 
-  playSound('bonus');
-  await wait(650);
+  if (hammer) {
+    hammer.classList.add('hammer-windup');
+  }
 
-  showCoinBurst();
+  playSound('bonus');
+  await wait(700);
+
+  if (hammer) {
+    hammer.classList.remove('hammer-windup');
+    hammer.classList.add('hammer-strike');
+  }
+
+  playSound('hammer');
+  await wait(350);
+
+  jar.classList.remove('jar-cracking');
   jar.classList.add('jar-shattered');
 
+  if (hammer) hammer.classList.remove('hammer-strike');
+
+  showCoinBurst();
   message.textContent = '💥 ¡EL RECIPIENTE HA EXPLOTADO! 💥';
 
   await wait(1150);
 
-  jar.classList.remove('jar-cracking');
   jar.classList.remove('jar-shattered');
+  jar.classList.add('jar-hidden');
 
-  // La misma ventana pasa de 3 a 6 carretes.
   setBonusMode(true);
-
   machine.classList.add('bonus-reveal');
 
   message.textContent =
@@ -766,6 +827,8 @@ async function unlockBonusAnimation() {
 
   await wait(1300);
 
+  jar.classList.remove('jar-hidden');
+  jar.classList.remove('jar-exploding');
   machine.classList.remove('bonus-chaos');
   machine.classList.remove('bonus-reveal');
 
@@ -775,8 +838,6 @@ async function unlockBonusAnimation() {
   }
 }
 
-// Anima los símbolos desplazándose verticalmente.
-// El resultado final siempre es el que entrega Supabase.
 async function animateReels(reels, finalSymbols, options = {}) {
   const {
     duration = 2800,
@@ -817,7 +878,6 @@ async function animateReels(reels, finalSymbols, options = {}) {
     strip.style.transform = 'translateY(0)';
 
     const symbolHeight = reel.clientHeight;
-
     strip.offsetHeight;
 
     await wait(index * stagger);
@@ -1011,8 +1071,8 @@ async function playBonusRound() {
       playSound('lose');
     }
 
-    // El bono ya fue consumido por Supabase.
     bonusReady = false;
+    lastJarCoinCount = 0;
     renderJar(0, false);
 
     await wait(1800);
