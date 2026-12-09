@@ -1,4 +1,3 @@
-
 * {
   box-sizing: border-box;
 }
@@ -28,7 +27,8 @@ body {
     radial-gradient(ellipse at top, #302044 0%, #100b19 50%, #07060c 100%);
 }
 
-button, input {
+button,
+input {
   font: inherit;
 }
 
@@ -279,7 +279,7 @@ button:disabled {
   background: #352b3c;
 }
 
-/* MÁQUINA */
+/* FONDO DE LA MÁQUINA */
 
 body.game-open {
   overflow: hidden;
@@ -294,7 +294,7 @@ body.game-open {
   justify-content: center;
   overflow-y: auto;
   padding: 15px;
-  background: #05030bef;
+  background: #05030bf2;
 }
 
 .slots-backdrop {
@@ -304,6 +304,7 @@ body.game-open {
 
 .slots-machine {
   --machine-width: 570px;
+
   position: relative;
   z-index: 1;
   width: min(var(--machine-width),100%);
@@ -311,22 +312,112 @@ body.game-open {
   padding: 23px 20px 18px;
   border: 4px solid #a97928;
   border-radius: 27px;
+
   background:
+    radial-gradient(ellipse at 50% 0%,#78436f 0%,transparent 35%),
     radial-gradient(ellipse at top,#59305f 0%,#281532 42%,#100b19 100%);
+
   box-shadow:
     0 0 0 5px #3d2919,
-    0 0 35px #f4c75e66,
+    0 0 25px #f4c75e66,
+    0 0 65px #c13cff22,
     inset 0 0 35px #0009;
+
   transition:
     width .7s cubic-bezier(.2,.8,.2,1),
     transform .4s,
     box-shadow .4s;
+
   animation: machine-enter .5s ease-out;
 }
 
 @keyframes machine-enter {
-  from { opacity: 0; transform: scale(.88) translateY(25px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(.88) translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* LED QUE RODEA TODA LA MÁQUINA */
+
+.machine-led-frame {
+  position: absolute;
+  z-index: 0;
+  inset: 7px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.machine-led-frame i {
+  display: none;
+}
+
+.machine-led-frame::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 3px dotted #ffe58a;
+  border-radius: 29px;
+  box-shadow:
+    0 0 8px #ffe58a,
+    0 0 17px #ffb52c,
+    inset 0 0 12px #ffdf72;
+  animation: frame-led 1.4s infinite alternate;
+}
+
+.machine-led-frame::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid #ff8de8;
+  border-radius: 25px;
+  opacity: .55;
+  box-shadow: 0 0 12px #ff5bdc;
+  animation: frame-purple 2s infinite alternate;
+}
+
+@keyframes frame-led {
+  from {
+    filter: brightness(.65);
+    opacity: .65;
+  }
+  to {
+    filter: brightness(1.6);
+    opacity: 1;
+  }
+}
+
+@keyframes frame-purple {
+  from {
+    opacity: .2;
+    box-shadow: 0 0 5px #ff5bdc;
+  }
+  to {
+    opacity: .9;
+    box-shadow: 0 0 18px #ff5bdc;
+  }
+}
+
+.slots-machine.is-spinning .machine-led-frame::before {
+  animation: frame-led-fast .24s infinite alternate;
+  border-color: #fff4a0;
+  box-shadow:
+    0 0 12px #fff,
+    0 0 25px #ffe044,
+    0 0 38px #ff8d27;
+}
+
+@keyframes frame-led-fast {
+  from {
+    filter: brightness(.6);
+  }
+  to {
+    filter: brightness(2);
+  }
 }
 
 .close-game {
@@ -343,26 +434,58 @@ body.game-open {
 }
 
 .machine-lights {
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: space-around;
   color: var(--gold);
   font-size: 18px;
-  text-shadow: 0 0 10px var(--gold);
+  text-shadow:
+    0 0 7px #fff,
+    0 0 14px var(--gold);
 }
 
 .machine-lights span {
   animation: light-blink 1s infinite alternate;
 }
 
-.machine-lights span:nth-child(2n) { animation-delay: .25s; }
-.machine-lights span:nth-child(3n) { animation-delay: .5s; }
-
-@keyframes light-blink {
-  from { opacity: .3; transform: scale(.8); }
-  to { opacity: 1; transform: scale(1.2); }
+.machine-lights span:nth-child(2n) {
+  animation-delay: .2s;
 }
 
+.machine-lights span:nth-child(3n) {
+  animation-delay: .4s;
+}
+
+.machine-lights span:nth-child(4n) {
+  animation-delay: .6s;
+}
+
+.slots-machine.is-spinning .machine-lights span {
+  animation-duration: .16s;
+  color: #fff;
+  text-shadow:
+    0 0 8px #fff,
+    0 0 18px #ffe45e,
+    0 0 28px #ff9b29;
+}
+
+@keyframes light-blink {
+  from {
+    opacity: .3;
+    transform: scale(.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* ENCABEZADO */
+
 .slots-heading {
+  position: relative;
+  z-index: 2;
   text-align: center;
   margin: 7px 0 14px;
 }
@@ -377,7 +500,9 @@ body.game-open {
   color: var(--gold);
   letter-spacing: 3px;
   font-size: 25px;
-  text-shadow: 0 0 15px #ffbd4c55;
+  text-shadow:
+    0 0 8px #ffcf54,
+    0 0 18px #ffbd4c55;
 }
 
 .slots-heading p {
@@ -387,7 +512,35 @@ body.game-open {
   letter-spacing: 2px;
 }
 
+.music-toggle {
+  margin-top: 9px;
+  padding: 7px 13px;
+  border: 1px solid #d5ae57;
+  border-radius: 20px;
+  color: #fff0b5;
+  background: linear-gradient(135deg,#35203d,#160e20);
+  box-shadow: 0 0 12px #f4c75e44;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+
+.music-toggle:active {
+  transform: scale(.96);
+}
+
+.music-toggle.music-off {
+  color: #9c8ba6;
+  border-color: #5c4b65;
+  background: #17101d;
+  box-shadow: none;
+}
+
+/* JACKPOT */
+
 .jackpot-display {
+  position: relative;
+  z-index: 2;
   margin: 12px auto;
   padding: 11px;
   border: 1px solid #e8b94f;
@@ -398,16 +551,20 @@ body.game-open {
   font-weight: 900;
   letter-spacing: 1.5px;
   background: linear-gradient(90deg,#382039,#17101f,#382039);
-  box-shadow: inset 0 0 15px #f4c75e18;
+  box-shadow:
+    inset 0 0 15px #f4c75e18,
+    0 0 12px #f4c75e22;
 }
 
-/* FRASCO DE VIDRIO */
+/* RECIPIENTE DE MONEDAS */
 
 .bonus-area {
   position: relative;
+  z-index: 2;
   margin: 10px auto 18px;
   text-align: center;
-  min-height: 205px;
+  min-height: 235px;
+  perspective: 700px;
 }
 
 .bonus-title {
@@ -416,25 +573,28 @@ body.game-open {
   font-size: 11px;
   font-weight: bold;
   letter-spacing: 2px;
+  text-shadow: 0 0 10px #ffcf54;
 }
+
+/* MARTILLO */
 
 .hammer-scene {
   position: absolute;
-  z-index: 6;
-  top: 22px;
-  left: calc(50% + 37px);
-  width: 75px;
-  height: 82px;
+  z-index: 12;
+  top: 28px;
+  left: calc(50% + 58px);
+  width: 85px;
+  height: 90px;
   pointer-events: none;
 }
 
 .hammer-glow {
   position: absolute;
-  inset: 15px;
+  inset: 10px;
   border-radius: 50%;
   background: #ffcb4c;
   opacity: 0;
-  filter: blur(20px);
+  filter: blur(22px);
   transition: opacity .2s;
 }
 
@@ -458,7 +618,9 @@ body.game-open {
   border: 3px solid #ffe5a1;
   border-radius: 7px;
   background: linear-gradient(145deg,#f9f2dd,#a8a8b1 48%,#52505c);
-  box-shadow: 0 3px 6px #0009,inset 0 2px 3px #fff;
+  box-shadow:
+    0 3px 6px #0009,
+    inset 0 2px 3px #fff;
 }
 
 .hammer-handle {
@@ -474,78 +636,131 @@ body.game-open {
 }
 
 .jar-hammer.hammer-windup {
-  transform: rotate(-78deg) translateY(-8px);
+  transform: rotate(-90deg) translateY(-12px);
+  transition: transform .4s cubic-bezier(.2,.8,.3,1);
+}
+
+/* EL MARTILLO SE DETIENE ANTES DE GOLPEAR */
+
+.jar-hammer.hammer-fake-stop {
+  transform: rotate(-7deg) translate(1px,-10px);
+  transition: transform .16s ease-out;
 }
 
 .jar-hammer.hammer-strike {
-  transform: rotate(35deg) translate(5px,12px);
-  transition: transform .12s ease-in;
+  transform: rotate(68deg) translate(17px,23px);
+  transition: transform .13s cubic-bezier(.5,0,.8,.3);
 }
 
 .hammer-scene:has(.hammer-strike) .hammer-glow {
-  opacity: .9;
+  opacity: 1;
 }
+
+.hammer-scene:has(.hammer-fake-stop) .hammer-glow {
+  opacity: .45;
+}
+
+/* FRASCO / RECIPIENTE */
 
 .bonus-jar {
   position: relative;
-  width: 126px;
-  height: 139px;
+  width: 170px;
+  height: 155px;
   margin: 5px auto 0;
   filter: drop-shadow(0 8px 9px #0009);
-  transition: transform .35s,filter .35s,opacity .35s;
+  transform-origin: center bottom;
+  transition:
+    transform .35s,
+    filter .35s,
+    opacity .35s;
 }
+
+/* BOCA ANCHA DE VIDRIO */
 
 .jar-mouth {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   top: 0;
-  left: 43px;
-  width: 40px;
-  height: 13px;
-  border: 3px solid #c9edfa;
-  border-radius: 7px;
-  background: linear-gradient(90deg,#6d9db2,#d8f7ff,#83b6c9);
-  box-shadow: inset 0 0 5px #fff;
+  left: 35px;
+  width: 100px;
+  height: 16px;
+  border: 3px solid #d8f6ff;
+  border-radius: 9px;
+  background: linear-gradient(
+    90deg,
+    #679bad,
+    #e6fbff 25%,
+    #82b8ca 55%,
+    #f2ffff 75%,
+    #679bad
+  );
+  box-shadow:
+    inset 0 0 7px #fff,
+    0 0 10px #a5edff88;
 }
 
 .jar-neck {
   position: absolute;
   z-index: 2;
-  top: 8px;
-  left: 38px;
-  width: 50px;
+  top: 10px;
+  left: 28px;
+  width: 114px;
   height: 23px;
   border: 3px solid #bce4f2;
   border-bottom: 0;
-  border-radius: 8px 8px 0 0;
-  background: linear-gradient(90deg,#ffffff18,#a9e6ff30,#ffffff20);
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(
+    90deg,
+    #ffffff22,
+    #a9e6ff55,
+    #ffffff20
+  );
 }
+
+/* CUERPO DE VIDRIO */
 
 .jar-glass {
   position: absolute;
-  inset: 26px 5px 7px;
+  z-index: 3;
+  inset: 27px 5px 8px;
   overflow: hidden;
-  border: 3px solid #b9e6f6;
-  border-radius: 22px 22px 31px 31px;
+
+  border: 3px solid #c9effb;
+  border-radius: 25px 25px 43px 43px / 23px 23px 35px 35px;
+
   background:
-    linear-gradient(100deg,#ffffff45 0%,#9ee4ff18 19%,#ffffff05 45%,#8bd9f52b 75%,#ffffff40 100%);
+    linear-gradient(
+      100deg,
+      #ffffff55 0%,
+      #9ee4ff1c 17%,
+      #ffffff08 42%,
+      #8bd9f544 76%,
+      #ffffff50 100%
+    );
+
   box-shadow:
-    inset 8px 0 12px #fff3,
-    inset -7px 0 12px #79c8e655,
-    inset 0 0 16px #d9f7ff66,
-    0 0 10px #b8edff30;
+    inset 9px 0 15px #fff4,
+    inset -9px 0 15px #79c8e677,
+    inset 0 0 22px #d9f7ff77,
+    0 0 12px #b8edff66,
+    0 0 25px #7adfff22;
 }
 
 .jar-glass::before {
   content: "";
   position: absolute;
-  z-index: 5;
-  top: 0;
-  left: 8px;
-  width: 9px;
-  height: 80%;
+  z-index: 8;
+  top: 5px;
+  left: 9px;
+  width: 11px;
+  height: 83%;
   border-radius: 50%;
-  background: linear-gradient(90deg,#ffffff8c,#ffffff05);
+  background: linear-gradient(
+    90deg,
+    #ffffffbb,
+    #ffffff33,
+    transparent
+  );
   filter: blur(1px);
   pointer-events: none;
 }
@@ -553,40 +768,78 @@ body.game-open {
 .jar-glass::after {
   content: "";
   position: absolute;
-  z-index: 5;
-  right: 8px;
+  z-index: 8;
+  right: 9px;
   bottom: 5px;
-  width: 7px;
-  height: 45%;
+  width: 8px;
+  height: 48%;
   border-radius: 50%;
-  background: #d8f6ff35;
+  background: #d8f6ff55;
   pointer-events: none;
 }
 
 .jar-reflection {
   position: absolute;
-  z-index: 6;
-  top: 8px;
-  right: 12px;
-  width: 22px;
-  height: 42px;
+  z-index: 9;
+  top: 9px;
+  right: 15px;
+  width: 25px;
+  height: 47px;
   border-radius: 50%;
-  border-right: 3px solid #fff9;
+  border-right: 3px solid #fff;
   transform: rotate(-12deg);
+  filter: drop-shadow(0 0 4px #fff);
   pointer-events: none;
 }
 
+.jar-shine {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    #ffffff77 45%,
+    transparent 60%
+  );
+  pointer-events: none;
+  animation: glass-shine 3s infinite ease-in-out;
+}
+
+@keyframes glass-shine {
+  0%,100% {
+    opacity: .25;
+    transform: translateX(-10%);
+  }
+  50% {
+    opacity: .9;
+    transform: translateX(10%);
+  }
+}
+
+/* BASE DEL RECIPIENTE */
+
 .jar-base {
   position: absolute;
+  z-index: 5;
   bottom: 0;
-  left: 12px;
-  width: 102px;
-  height: 11px;
-  border: 2px solid #a9d9ed;
+  left: 17px;
+  width: 126px;
+  height: 13px;
+  border: 2px solid #b9e6f6;
   border-radius: 50%;
-  background: linear-gradient(90deg,#78a9bd,#efffff,#75a6b9);
-  box-shadow: 0 4px 7px #0007;
+  background: linear-gradient(
+    90deg,
+    #78a9bd,
+    #efffff,
+    #75a6b9
+  );
+  box-shadow:
+    0 4px 7px #0007,
+    0 0 12px #9deaff66;
 }
+
+/* RELLENO DORADO */
 
 .jar-fill {
   position: absolute;
@@ -595,92 +848,251 @@ body.game-open {
   bottom: 0;
   left: 0;
   height: 0;
+
   background:
-    linear-gradient(0deg,#b96b16d9,#f3ae37a8 65%,#ffe17a80);
-  transition: height .65s ease;
+    linear-gradient(
+      0deg,
+      #a9570ddd,
+      #d98719dd 35%,
+      #f3ae37cc 70%,
+      #ffe17a99
+    );
+
+  box-shadow:
+    inset 0 5px 12px #ffe78c66,
+    0 0 12px #ffb52c66;
+
+  transition: height .8s cubic-bezier(.2,.8,.2,1);
 }
+
+.jar-fill::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffdf73aa;
+  filter: blur(3px);
+}
+
+/* MONEDAS DENTRO DEL VIDRIO */
 
 .jar-coins {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   inset: 0;
+  perspective: 450px;
 }
 
 .jar-coin {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   bottom: var(--coin-bottom);
   left: 50%;
+
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 2px solid #fff0a1;
+
+  width: 21px;
+  height: 21px;
+
+  border: 2px solid #fff1a0;
   border-radius: 50%;
+
   color: #80500c;
   font-size: 11px;
   font-weight: 1000;
   line-height: 1;
+
   text-shadow: 0 1px 0 #fff8;
+
   background:
-    radial-gradient(circle at 32% 25%,#fff7a9 0%,#ffdf55 28%,#d99016 72%,#8d530d 100%);
+    radial-gradient(
+      circle at 30% 23%,
+      #fffbd0 0%,
+      #ffe978 18%,
+      #ffc52e 42%,
+      #d88b13 72%,
+      #87500a 100%
+    );
+
   box-shadow:
     inset 0 0 0 2px #d88e1d,
-    0 2px 3px #0008;
+    inset 0 2px 4px #fff9,
+    0 2px 3px #0009,
+    0 0 7px #ffc43b66;
+
   opacity: 0;
-  transform: translate(-50%,-170px) rotateX(65deg) rotateZ(90deg) scale(.8);
+
+  transform:
+    translate(-50%,-170px)
+    rotateX(65deg)
+    rotateZ(90deg)
+    scale(.75);
+
   animation:
-    coin-fall var(--coin-duration) cubic-bezier(.25,.65,.35,1) var(--fall-delay) forwards;
+    coin-fall
+    var(--coin-duration)
+    cubic-bezier(.25,.65,.35,1)
+    var(--fall-delay)
+    forwards;
+}
+
+.jar-coin::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #fff8;
+  border-radius: 50%;
+  box-shadow: inset 0 0 4px #fff7;
 }
 
 @keyframes coin-fall {
   0% {
     opacity: 0;
-    transform: translate(-50%,-170px) rotateX(65deg) rotateZ(90deg) scale(.75);
+    transform:
+      translate(-50%,-170px)
+      rotateX(75deg)
+      rotateZ(0deg)
+      scale(.65);
   }
-  55% {
+
+  35% {
     opacity: 1;
     transform:
-      translate(calc(-50% + 8px),-35px)
-      rotateX(25deg)
-      rotateZ(420deg)
+      translate(calc(-50% + 7px),-85px)
+      rotateX(40deg)
+      rotateZ(220deg)
+      scale(1.12);
+  }
+
+  58% {
+    transform:
+      translate(calc(-50% - 5px),-30px)
+      rotateX(20deg)
+      rotateZ(410deg)
       scale(1.05);
   }
+
   72% {
     transform:
-      translate(calc(-50% - 3px),8px)
+      translate(calc(-50% + 3px),8px)
       rotateX(10deg)
-      rotateZ(540deg)
+      rotateZ(550deg)
       scale(1);
   }
+
   84% {
     transform:
-      translate(calc(-50% + 2px),-5px)
+      translate(calc(-50% - 2px),-5px)
       rotateX(15deg)
-      rotateZ(600deg);
+      rotateZ(650deg);
   }
+
   100% {
     opacity: 1;
     transform:
       translate(-50%,0)
       rotateX(8deg)
-      rotateZ(720deg)
+      rotateZ(var(--coin-spin))
       scale(1);
   }
 }
 
-.jar-shine {
+/* MONEDAS QUE REBOSAN */
+
+.jar-overflow {
   position: absolute;
-  z-index: 7;
-  inset: 0;
-  background: linear-gradient(110deg,transparent 25%,#ffffff55 45%,transparent 60%);
+  z-index: 11;
+  top: 23px;
+  left: -12px;
+  width: 194px;
+  height: 115px;
   pointer-events: none;
 }
 
+.overflow-coin {
+  position: absolute;
+  top: 24px;
+  display: grid;
+  place-items: center;
+
+  width: 19px;
+  height: 19px;
+
+  border: 2px solid #fff0a1;
+  border-radius: 50%;
+
+  color: #80500c;
+  font-size: 10px;
+  font-weight: 1000;
+
+  background:
+    radial-gradient(
+      circle at 30% 25%,
+      #fff7a9,
+      #ffdf55 30%,
+      #d99016 72%,
+      #8d530d
+    );
+
+  box-shadow:
+    inset 0 0 0 2px #d88e1d,
+    0 3px 5px #0009,
+    0 0 8px #ffce42aa;
+
+  opacity: 0;
+
+  animation:
+    coin-overflow
+    .9s
+    cubic-bezier(.2,.8,.3,1)
+    var(--spill-delay)
+    forwards;
+}
+
+@keyframes coin-overflow {
+  0% {
+    opacity: 0;
+    transform: translate(0,-35px) rotate(0) scale(.5);
+  }
+
+  35% {
+    opacity: 1;
+    transform:
+      translate(0,0)
+      rotate(220deg)
+      scale(1.1);
+  }
+
+  70% {
+    opacity: 1;
+    transform:
+      translate(var(--spill-x),var(--spill-y))
+      rotate(var(--spill-rotate))
+      scale(1);
+  }
+
+  100% {
+    opacity: 1;
+    transform:
+      translate(var(--spill-x),var(--spill-y))
+      rotate(var(--spill-rotate))
+      scale(.95);
+  }
+}
+
+/* ESTADO DEL RECIPIENTE */
+
 .jar-message {
+  position: relative;
+  z-index: 3;
   margin: 8px 0;
   color: #c9b7d3;
   font-size: 11px;
+  text-shadow: 0 0 8px #000;
 }
 
 .bonus-jar.jar-ready {
@@ -691,18 +1103,109 @@ body.game-open {
 }
 
 @keyframes jar-ready {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.jar-coin-impact {
+  animation: jar-impact .35s ease-out;
+}
+
+@keyframes jar-impact {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.07) rotate(2deg);
+  }
+  65% {
+    transform: scale(.97) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* MARTILLAZO FALSO: NO ROMPE EL VIDRIO */
+
+.jar-near-miss {
+  animation: near-miss .18s 3;
+  filter:
+    drop-shadow(0 0 10px #fff0a0)
+    drop-shadow(0 0 18px #ffbd3c);
+}
+
+@keyframes near-miss {
+  0%,100% {
+    transform: translateX(0) rotate(0);
+  }
+  25% {
+    transform: translateX(-4px) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(3deg);
+  }
+}
+
+.jar-fake-save {
+  animation: jar-save .4s ease-out;
+}
+
+@keyframes jar-save {
+  0% {
+    transform: scale(1.08);
+  }
+  45% {
+    transform: scale(.91) rotate(-5deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* CARGA DE ENERGÍA ANTES DEL GOLPE REAL */
+
+.jar-charging {
+  filter:
+    drop-shadow(0 0 10px #ffe45c)
+    drop-shadow(0 0 25px #ff9b28)
+    drop-shadow(0 0 40px #ff4cbb);
+  animation: jar-charging .2s infinite alternate;
+}
+
+@keyframes jar-charging {
+  from {
+    transform: scale(1) rotate(-1deg);
+  }
+  to {
+    transform: scale(1.09) rotate(1deg);
+  }
 }
 
 .jar-crack {
   position: absolute;
-  z-index: 8;
+  z-index: 12;
   inset: 0;
   opacity: 0;
+
   background:
-    linear-gradient(125deg,transparent 45%,#fff 46%,transparent 48%),
-    linear-gradient(55deg,transparent 48%,#fff 49%,transparent 51%);
+    linear-gradient(
+      125deg,
+      transparent 45%,
+      #fff 46%,
+      transparent 48%
+    ),
+    linear-gradient(
+      55deg,
+      transparent 48%,
+      #fff 49%,
+      transparent 51%
+    );
+
   pointer-events: none;
 }
 
@@ -715,36 +1218,43 @@ body.game-open {
 }
 
 @keyframes jar-shake {
-  0%,100% { transform: rotate(-4deg) scale(1.05); }
-  50% { transform: rotate(4deg) scale(1.08); }
+  0%,100% {
+    transform: rotate(-4deg) scale(1.05);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.08);
+  }
 }
 
-.jar-fake-save {
-  animation: jar-save .35s ease-out;
-}
-
-@keyframes jar-save {
-  0% { transform: scale(1.08); }
-  45% { transform: scale(.91) rotate(-5deg); }
-  100% { transform: scale(1); }
-}
-
-.jar-exploding {
-  animation: jar-explosion .7s ease-in forwards;
-}
-
-@keyframes jar-explosion {
-  0% { transform: scale(1); opacity: 1; }
-  35% { transform: scale(1.6) rotate(15deg); filter: brightness(2); }
-  100% { transform: scale(.2) rotate(70deg); opacity: 0; }
-}
+/* EXPLOSIÓN Y FRAGMENTOS */
 
 .jar-shattered {
-  animation: jar-shatter .35s ease-out forwards;
+  animation: jar-shatter .55s ease-out forwards;
 }
 
 @keyframes jar-shatter {
-  to { transform: scale(1.35) rotate(8deg); opacity: 0; filter: brightness(2); }
+  0% {
+    transform: scale(1);
+    opacity: 1;
+    filter: brightness(1);
+  }
+
+  20% {
+    transform: scale(1.2) rotate(-8deg);
+    filter: brightness(2);
+  }
+
+  45% {
+    transform: scale(1.5) rotate(12deg);
+    opacity: .9;
+    filter: brightness(2.5);
+  }
+
+  100% {
+    transform: scale(.25) rotate(75deg);
+    opacity: 0;
+    filter: brightness(3);
+  }
 }
 
 .jar-hidden {
@@ -754,33 +1264,73 @@ body.game-open {
 
 .jar-glass-shard {
   position: absolute;
-  z-index: 9;
+  z-index: 13;
   width: 24px;
   height: 32px;
   opacity: 0;
-  background: linear-gradient(135deg,#ffffffaa,#75c9e877,#fff5);
+
+  background:
+    linear-gradient(
+      135deg,
+      #ffffffdd,
+      #75c9e899,
+      #fff5
+    );
+
   clip-path: polygon(50% 0,100% 75%,20% 100%);
 }
 
 .jar-shattered .jar-glass-shard {
   opacity: 1;
-  animation: shard-fly .7s ease-out forwards;
+  animation: shard-fly .85s ease-out forwards;
 }
 
-.shard-one { top: 15%; left: 15%; }
-.shard-two { top: 35%; right: 10%; animation-delay: .06s; }
-.shard-three { bottom: 10%; left: 40%; animation-delay: .1s; }
+.shard-one {
+  top: 15%;
+  left: 15%;
+}
+
+.shard-two {
+  top: 35%;
+  right: 10%;
+  animation-delay: .06s;
+}
+
+.shard-three {
+  bottom: 10%;
+  left: 40%;
+  animation-delay: .1s;
+}
+
+.shard-four {
+  top: 10%;
+  right: 35%;
+  animation-delay: .14s;
+}
+
+.shard-five {
+  bottom: 25%;
+  right: 15%;
+  animation-delay: .2s;
+}
 
 @keyframes shard-fly {
-  to { transform: translate(35px,-60px) rotate(140deg) scale(.3); opacity: 0; }
+  0% {
+    opacity: 1;
+    transform: translate(0,0) rotate(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(45px,-75px) rotate(220deg) scale(.2);
+  }
 }
 
 /* EXPLOSIÓN DE MONEDAS */
 
 .coin-burst {
   position: absolute;
-  z-index: 12;
-  top: 85px;
+  z-index: 15;
+  top: 105px;
   left: 50%;
   width: 1px;
   height: 1px;
@@ -793,6 +1343,7 @@ body.game-open {
   top: 0;
   opacity: 0;
   font-size: 21px;
+  filter: drop-shadow(0 0 6px #ffd65b);
 }
 
 .coin-burst.active .burst-coin {
@@ -800,13 +1351,17 @@ body.game-open {
 }
 
 @keyframes burst-out {
-  0% { opacity: 1; transform: rotate(0) scale(.5); }
+  0% {
+    opacity: 1;
+    transform: rotate(0) scale(.5);
+  }
+
   100% {
     opacity: 0;
     transform:
       rotate(var(--angle))
       translateY(calc(var(--distance) * -1))
-      scale(1.4);
+      scale(1.5);
   }
 }
 
@@ -814,18 +1369,52 @@ body.game-open {
 
 .slot-window {
   position: relative;
+  z-index: 2;
+
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 9px;
+
   width: 100%;
   min-height: 104px;
   padding: 10px;
+
   overflow: hidden;
+
   border: 4px solid #d8a640;
   border-radius: 15px;
-  background: linear-gradient(180deg,#09070c,#21162a,#09070c);
-  box-shadow: inset 0 0 25px #000,0 0 15px #f4c75e44;
-  transition: min-height .5s,gap .5s,padding .5s;
+
+  background:
+    linear-gradient(180deg,#09070c,#21162a,#09070c);
+
+  box-shadow:
+    inset 0 0 25px #000,
+    0 0 15px #f4c75e66,
+    0 0 25px #ff9d3b22;
+
+  transition:
+    min-height .5s,
+    gap .5s,
+    padding .5s;
+}
+
+.slot-window::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      #ffffff22 45%,
+      transparent 65%
+    );
+
+  opacity: .5;
 }
 
 .slot-reel {
@@ -834,14 +1423,31 @@ body.game-open {
   height: 80px;
   min-width: 0;
   overflow: hidden;
+
   border: 2px solid #c18d35;
   border-radius: 9px;
+
   color: white;
   text-align: center;
   font-size: 42px;
   line-height: 80px;
-  background: linear-gradient(90deg,#21172a,#100b16,#21172a);
-  box-shadow: inset 0 0 13px #000;
+
+  background:
+    linear-gradient(90deg,#21172a,#100b16,#21172a);
+
+  box-shadow:
+    inset 0 0 13px #000,
+    0 0 6px #dcae4b44;
+}
+
+.slot-reel::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 2px;
+  border: 1px solid #ffe6a044;
+  border-radius: 6px;
+  pointer-events: none;
 }
 
 .reel-strip {
@@ -859,12 +1465,27 @@ body.game-open {
   height: 80px;
   font-size: 40px;
   line-height: 1;
-  text-shadow: 0 0 12px #fff5;
+  text-shadow:
+    0 0 8px #fff8,
+    0 0 18px #ffcf5b44;
 }
 
 .slot-reel.spinning {
   border-color: #fff0a0;
-  box-shadow: 0 0 15px #ffdc70;
+  box-shadow:
+    0 0 8px #fff,
+    0 0 18px #ffdc70,
+    inset 0 0 18px #000;
+  animation: reel-led .18s infinite alternate;
+}
+
+@keyframes reel-led {
+  from {
+    filter: brightness(.9);
+  }
+  to {
+    filter: brightness(1.5);
+  }
 }
 
 .slot-reel.reel-stop {
@@ -872,16 +1493,24 @@ body.game-open {
 }
 
 @keyframes reel-stop {
-  0% { transform: translateY(-7px); }
-  55% { transform: translateY(4px); }
-  100% { transform: translateY(0); }
+  0% {
+    transform: translateY(-7px);
+  }
+  55% {
+    transform: translateY(4px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 
 /* MODO BONO: SEIS POSICIONES */
 
 .slots-machine.bonus-mode {
   --machine-width: 760px;
+
   border-color: #ffdf78;
+
   box-shadow:
     0 0 0 5px #704c21,
     0 0 30px #ffe06c,
@@ -894,16 +1523,24 @@ body.game-open {
   min-height: 192px;
   gap: 10px;
   padding: 12px;
+
   border-color: #ffe27d;
-  box-shadow: inset 0 0 25px #000,0 0 18px #ffe06caa;
+
+  box-shadow:
+    inset 0 0 25px #000,
+    0 0 18px #ffe06caa,
+    0 0 30px #d35cff55;
 }
 
 .slots-machine.bonus-mode .slot-reel {
   height: 78px;
   line-height: 78px;
   font-size: 38px;
+
   border-color: #f5d16a;
-  background: linear-gradient(135deg,#28133e,#0c0913,#28133e);
+
+  background:
+    linear-gradient(135deg,#28133e,#0c0913,#28133e);
 }
 
 .slots-machine.bonus-mode .reel-symbol {
@@ -914,22 +1551,33 @@ body.game-open {
 
 .slots-machine.bonus-mode .jackpot-display {
   color: #fff3ae;
-  background: linear-gradient(90deg,#5a2675,#21102f,#5a2675);
+  background:
+    linear-gradient(90deg,#5a2675,#21102f,#5a2675);
   animation: bonus-title-glow 1.2s infinite alternate;
 }
 
 @keyframes bonus-title-glow {
-  from { box-shadow: 0 0 5px #e4aaff; }
-  to { box-shadow: 0 0 22px #e4aaff; }
+  from {
+    box-shadow: 0 0 5px #e4aaff;
+  }
+  to {
+    box-shadow: 0 0 22px #e4aaff;
+  }
 }
 
-/* RESULTADO Y CONTROLES */
+/* RESULTADO */
 
 .slot-result {
+  position: relative;
+  z-index: 2;
+
   min-height: 34px;
+
   display: grid;
   place-items: center;
+
   margin: 12px 0;
+
   color: #ffe6a0;
   text-align: center;
   font-size: 12px;
@@ -944,10 +1592,18 @@ body.game-open {
 }
 
 @keyframes result-pop {
-  0% { transform: scale(.85); }
-  70% { transform: scale(1.1); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(.85);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
+
+/* REGLAS */
 
 .slot-rules {
   display: flex;
@@ -960,12 +1616,22 @@ body.game-open {
   text-align: center;
 }
 
+/* CONTROLES */
+
 .slot-controls {
+  position: relative;
+  z-index: 2;
+
   padding: 11px 13px;
+
   border: 1px solid #674c70;
   border-radius: 13px;
-  background: #0c0813aa;
-  transition: border .3s,box-shadow .3s;
+
+  background: #0c0813dd;
+
+  transition:
+    border .3s,
+    box-shadow .3s;
 }
 
 .controls-topline {
@@ -1000,10 +1666,13 @@ body.game-open {
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
+
   border: 1px solid #a27b3b;
   border-radius: 8px;
+
   color: var(--gold);
   background: #25172e;
+
   font-size: 21px;
   font-weight: bold;
 }
@@ -1018,13 +1687,18 @@ body.game-open {
   min-width: 0;
   height: 34px;
   padding: 4px;
+
   border: 1px solid #a27b3b;
   border-radius: 8px;
+
   color: white;
   text-align: center;
+
   background: #08060c;
+
   font-size: 13px;
   font-weight: bold;
+
   appearance: textfield;
   -moz-appearance: textfield;
 }
@@ -1041,10 +1715,13 @@ body.game-open {
   align-items: flex-end;
   justify-content: center;
   gap: 5px;
+
   min-width: 105px;
   padding: 8px 10px;
+
   border: 1px solid #84632e;
   border-radius: 9px;
+
   background: linear-gradient(135deg,#24182a,#100b17);
 }
 
@@ -1064,15 +1741,27 @@ body.game-open {
   width: 100%;
   min-height: 52px;
   margin-top: 11px;
+
   border: 2px solid #fff0a8;
   border-radius: 12px;
+
   color: #271628;
-  background: linear-gradient(135deg,#fff0ad,#f2bb3f,#bd7b19);
-  box-shadow: 0 5px 0 #80501b,0 0 20px #f4c75e66;
+
+  background:
+    linear-gradient(135deg,#fff0ad,#f2bb3f,#bd7b19);
+
+  box-shadow:
+    0 5px 0 #80501b,
+    0 0 20px #f4c75e66;
+
   font-size: 17px;
   font-weight: 1000;
   letter-spacing: 1px;
-  transition: transform .15s,box-shadow .15s;
+
+  transition:
+    transform .15s,
+    box-shadow .15s,
+    filter .15s;
 }
 
 .spin-button span {
@@ -1087,15 +1776,26 @@ body.game-open {
 
 .slots-machine.bonus-mode .spin-button {
   color: #210e2b;
-  background: linear-gradient(135deg,#fff5c3,#e8a6ff,#bd73ee);
+
+  background:
+    linear-gradient(135deg,#fff5c3,#e8a6ff,#bd73ee);
+
   border-color: white;
-  box-shadow: 0 5px 0 #65328c,0 0 25px #e5a5ff;
+
+  box-shadow:
+    0 5px 0 #65328c,
+    0 0 25px #e5a5ff;
+
   animation: bonus-button-glow 1s infinite alternate;
 }
 
 @keyframes bonus-button-glow {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.25); }
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.25);
+  }
 }
 
 .slots-machine.bonus-mode .slot-controls {
@@ -1115,11 +1815,16 @@ body.game-open {
 /* HISTORIAL */
 
 .recent-history {
+  position: relative;
+  z-index: 2;
+
   margin-top: 18px;
   padding: 13px;
+
   border: 1px solid #493451;
   border-radius: 12px;
-  background: #0c0813aa;
+
+  background: #0c0813dd;
 }
 
 .recent-history h3 {
@@ -1138,7 +1843,9 @@ body.game-open {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+
   padding: 9px 0;
+
   border-bottom: 1px solid #38273f;
 }
 
@@ -1170,18 +1877,29 @@ body.game-open {
   color: var(--green) !important;
 }
 
+/* PANTALLA COMPLETA */
+
 .fullscreen-button {
+  position: relative;
+  z-index: 2;
+
   width: 100%;
   margin-top: 12px;
   padding: 10px;
+
   border: 1px solid #6a5076;
   border-radius: 8px;
+
   color: #e3d3eb;
   background: #24172e;
+
   font-size: 12px;
 }
 
 .machine-footer {
+  position: relative;
+  z-index: 2;
+
   margin-top: 15px;
   color: #8e7c99;
   text-align: center;
@@ -1189,10 +1907,29 @@ body.game-open {
   letter-spacing: 1px;
 }
 
-/* TRANSFORMACIÓN Y EFECTOS */
+/* ANIMACIÓN DE GIRO DE TODA LA MÁQUINA */
+
+.slots-machine.is-spinning {
+  box-shadow:
+    0 0 0 5px #704c21,
+    0 0 30px #ffe06c,
+    0 0 65px #ff8c2c88,
+    inset 0 0 45px #ffb52c22;
+}
+
+.slots-machine.is-spinning .slot-window {
+  border-color: #fff0a0;
+  box-shadow:
+    inset 0 0 25px #000,
+    0 0 20px #ffe06c,
+    0 0 35px #ff9b29;
+}
+
+/* TRANSFORMACIÓN DEL BONO */
 
 .slots-machine.bonus-chaos {
   animation: machine-chaos .12s infinite;
+
   box-shadow:
     0 0 0 5px #704c21,
     0 0 30px #ffe06c,
@@ -1200,11 +1937,36 @@ body.game-open {
 }
 
 @keyframes machine-chaos {
-  0% { transform: translate(0,0) rotate(0); }
-  25% { transform: translate(-4px,2px) rotate(-.5deg); }
-  50% { transform: translate(4px,-2px) rotate(.5deg); }
-  75% { transform: translate(-3px,-2px) rotate(-.4deg); }
-  100% { transform: translate(0,0) rotate(0); }
+  0% {
+    transform: translate(0,0) rotate(0);
+  }
+  25% {
+    transform: translate(-4px,2px) rotate(-.5deg);
+  }
+  50% {
+    transform: translate(4px,-2px) rotate(.5deg);
+  }
+  75% {
+    transform: translate(-3px,-2px) rotate(-.4deg);
+  }
+  100% {
+    transform: translate(0,0) rotate(0);
+  }
+}
+
+.slots-machine.bonus-charging {
+  animation:
+    machine-chaos .12s infinite,
+    bonus-charge-glow .25s infinite alternate;
+}
+
+@keyframes bonus-charge-glow {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.65);
+  }
 }
 
 .slots-machine.bonus-reveal {
@@ -1212,9 +1974,18 @@ body.game-open {
 }
 
 @keyframes bonus-reveal {
-  0% { transform: scale(.94); filter: brightness(1); }
-  45% { transform: scale(1.07); filter: brightness(1.8); }
-  100% { transform: scale(1); filter: brightness(1); }
+  0% {
+    transform: scale(.94);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.07);
+    filter: brightness(1.8);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
 }
 
 .slots-machine.normal-return {
@@ -1222,9 +1993,15 @@ body.game-open {
 }
 
 @keyframes normal-return {
-  0% { transform: scale(1.04); }
-  50% { transform: scale(.94); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1.04);
+  }
+  50% {
+    transform: scale(.94);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* PANTALLA COMPLETA */
@@ -1306,7 +2083,31 @@ body.game-open {
   }
 
   .bonus-area {
-    min-height: 195px;
+    min-height: 225px;
+  }
+
+  .bonus-jar {
+    width: 160px;
+    height: 150px;
+  }
+
+  .jar-mouth {
+    left: 31px;
+    width: 98px;
+  }
+
+  .jar-neck {
+    left: 24px;
+    width: 112px;
+  }
+
+  .jar-base {
+    left: 15px;
+    width: 120px;
+  }
+
+  .hammer-scene {
+    left: calc(50% + 48px);
   }
 }
 
@@ -1355,7 +2156,13 @@ body.game-open {
   .bet-control input {
     width: 65px;
   }
+
+  .bonus-jar {
+    transform: scale(.94);
+  }
 }
+
+/* RESPETO A MOVIMIENTO REDUCIDO */
 
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {
